@@ -84,8 +84,7 @@
         const variants = window.SinkzStore.getProductVariants(product);
         const sizes = window.SinkzStore.getProductSizes(product);
         const galleryImages = window.SinkzStore.getProductImages(product);
-        const firstImageVariant = variants.find(function (variant) { return Boolean(variant.image); });
-        let selectedColour = firstImageVariant ? firstImageVariant.colour : "";
+        let selectedColour = "";
         let selectedSize = "";
         let productImageURL = product.image || galleryImages[0] || "";
         const colourPicker = document.getElementById("productColourOptions");
