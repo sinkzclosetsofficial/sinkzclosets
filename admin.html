@@ -1265,6 +1265,7 @@ html[data-theme="light"] .login-card { background: #ffffff; }
         <button class="admin-nav-item" data-section="analyticsSection">▤ <span>Analytics</span></button>
         <button class="admin-nav-item" data-section="productsSection">▣ <span>Products</span></button>
         <button class="admin-nav-item" data-section="categoriesSection">▧ <span>Categories</span></button>
+        <button class="admin-nav-item" data-section="homepageImagesSection">▧ <span>Homepage Images</span></button>
         <button class="admin-nav-item" data-section="inventorySection">▥ <span>Inventory</span></button>
         <button class="admin-nav-item" data-section="ordersSection">▤ <span>Orders</span></button>
         <button class="admin-nav-item" data-section="paymentsSection">$ <span>Payments</span></button>
@@ -1584,6 +1585,53 @@ html[data-theme="light"] .login-card { background: #ffffff; }
           <section class="admin-panel"><div id="adminCategoriesList"></div></section>
         </section>
 
+
+        <!-- HOMEPAGE VISUAL CONTENT -->
+        <section id="homepageImagesSection" class="admin-section" hidden>
+          <div class="section-heading">
+            <h2>Homepage images & content</h2>
+            <span>Edit the images, labels, links and headings shown in both homepage collections.</span>
+          </div>
+          <section class="admin-panel">
+            <h3>Section settings</h3>
+            <form id="homepageSectionForm" class="admin-form-grid">
+              <div>
+                <label for="homepageSectionKey">Homepage area</label>
+                <select id="homepageSectionKey">
+                  <option value="shop_by_category">Shop by category</option>
+                  <option value="explore_by_style">Explore by style</option>
+                </select>
+              </div>
+              <div>
+                <label for="homepageSectionActive">Section visibility</label>
+                <select id="homepageSectionActive"><option value="true">Visible</option><option value="false">Hidden</option></select>
+              </div>
+              <div><label for="homepageEyebrow">Small heading</label><input id="homepageEyebrow" maxlength="100"></div>
+              <div><label for="homepageTitle">Main heading</label><input id="homepageTitle" maxlength="120" required></div>
+              <div class="form-span-two"><label for="homepageDescription">Description</label><textarea id="homepageDescription" rows="2" maxlength="300"></textarea></div>
+              <div class="form-span-two"><button class="primary-button" type="submit">Save section text</button><p id="homepageSectionMessage" class="form-message" role="status"></p></div>
+            </form>
+          </section>
+          <section class="admin-panel">
+            <h3 id="homepageCardFormHeading">Add homepage image/card</h3>
+            <form id="homepageCardForm" class="admin-form-grid">
+              <input type="hidden" id="homepageCardId">
+              <div><label for="homepageCardLabel">Card label *</label><input id="homepageCardLabel" maxlength="80" required></div>
+              <div><label for="homepageCardCategory">Shop category link *</label><input id="homepageCardCategory" maxlength="80" required placeholder="e.g. Clothing"></div>
+              <div class="form-span-two"><label for="homepageCardImage">Image URL (optional if uploading)</label><input id="homepageCardImage" type="url" placeholder="https://..."></div>
+              <div class="form-span-two"><label for="homepageCardFile">Upload replacement image</label><input id="homepageCardFile" type="file" accept="image/jpeg,image/png,image/webp"><small class="muted">JPG, PNG or WEBP. Maximum 10 MB per image.</small></div>
+              <div><label for="homepageCardOrder">Display order</label><input id="homepageCardOrder" type="number" min="0" step="1" value="10"></div>
+              <div><label for="homepageCardActive">Card visibility</label><select id="homepageCardActive"><option value="true">Visible</option><option value="false">Hidden</option></select></div>
+              <div class="form-span-two" style="display:flex;gap:10px;flex-wrap:wrap"><button type="submit" class="primary-button" id="saveHomepageCard">Save image/card</button><button type="button" class="secondary-button" id="clearHomepageCard">Clear form</button></div>
+              <p id="homepageCardMessage" class="form-message form-span-two" role="status" aria-live="polite"></p>
+            </form>
+          </section>
+          <section class="admin-panel">
+            <div class="section-heading"><h3>Saved homepage cards</h3><button type="button" class="secondary-button" id="refreshHomepageSections">Refresh</button></div>
+            <div id="homepageCardsList"><p class="empty-message">Loading homepage content...</p></div>
+          </section>
+          <p class="muted">Deleting a card removes it from the homepage. Uploaded images are stored in the existing public product-image bucket; only administrator accounts can upload or delete them.</p>
+        </section>
 
         <!-- 7. INVENTORY -->
         <section id="inventorySection" class="admin-section" hidden>
