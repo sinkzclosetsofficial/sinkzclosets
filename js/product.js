@@ -91,17 +91,31 @@
                 galleryImages.push(url.trim());
             }
         });
+        let selectedImageUrl = galleryImages[0] || "";
+        let selectedImageIndex = 0;
+        let selectedImageLabel = null;
+
+        if (imageThumbnails && imageThumbnails.parentElement) {
+            selectedImageLabel = document.createElement("p");
+            selectedImageLabel.className = "selected-image-label";
+            selectedImageLabel.setAttribute("aria-live", "polite");
+            imageThumbnails.parentElement.insertBefore(selectedImageLabel, imageThumbnails);
+        }
+
         function showProductImage(url, index) {
             if (!productImage) return;
+            selectedImageUrl = url || "";
+            selectedImageIndex = Number.isInteger(index) ? index : 0;
             productImage.replaceChildren();
             if (!url) {
                 productImage.textContent = "Product image coming soon";
+                if (selectedImageLabel) selectedImageLabel.textContent = "No product photo selected";
                 return;
             }
             const image = document.createElement("img");
             image.src = url;
-            image.alt = (product.name || "Product") + " — image " + (index + 1);
-            image.loading = index === 0 ? "eager" : "lazy";
+            image.alt = (product.name || "Product") + " — selected image " + (selectedImageIndex + 1);
+            image.loading = selectedImageIndex === 0 ? "eager" : "lazy";
             image.onerror = function () {
                 image.remove();
                 productImage.textContent = "Product image unavailable";
@@ -109,10 +123,14 @@
             productImage.appendChild(image);
             if (imageThumbnails) {
                 imageThumbnails.querySelectorAll("button").forEach(function (button) {
-                    const active = button.dataset.imageUrl === url;
+                    const active = button.dataset.imageUrl === selectedImageUrl;
                     button.classList.toggle("active", active);
                     button.setAttribute("aria-pressed", String(active));
                 });
+            }
+            if (selectedImageLabel) {
+                selectedImageLabel.textContent = "Selected photo " +
+                    (selectedImageIndex + 1) + " of " + galleryImages.length;
             }
         }
 
@@ -123,7 +141,7 @@
                 button.type = "button";
                 button.className = "product-image-thumbnail";
                 button.dataset.imageUrl = url;
-                button.setAttribute("aria-label", "Preview product image " + (index + 1));
+                button.setAttribute("aria-label", "Select product photo " + (index + 1));
                 button.setAttribute("aria-pressed", "false");
                 const thumbnail = document.createElement("img");
                 thumbnail.src = url;
@@ -200,7 +218,8 @@
 
                 const selectedOptions = {
                     size: sizeSelect && sizeField && !sizeField.hidden ? sizeSelect.value : "",
-                    colour: colourSelect && colourField && !colourField.hidden ? colourSelect.value : ""
+                    colour: colourSelect && colourField && !colourField.hidden ? colourSelect.value : "",
+                    image: selectedImageUrl
                 };
 
                 if (sizes.length && !selectedOptions.size) {
