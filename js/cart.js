@@ -405,19 +405,14 @@
         // 9. REMOVE PRODUCT
         // -------------------------------------------------
 
-        function removeItem(productId) {
-
+        function removeItem(selectedItem) {
             const cart = store.getCart();
-
             const updatedCart = cart.filter(function (item) {
-                return String(item.id) !== String(productId);
+                return !sameCartLine(item, selectedItem);
             });
-
             store.saveCart(updatedCart);
-
             renderCart();
         }
-
         // -------------------------------------------------
         // 10. RENDER CART ITEMS
         // -------------------------------------------------
@@ -571,7 +566,7 @@
                 );
 
                 decrease.addEventListener("click", function () {
-                    changeQuantity(item.id, -1);
+                    changeQuantity(item, -1);
                 });
 
                 const quantityText = document.createElement("span");
@@ -588,7 +583,7 @@
                 );
 
                 increase.addEventListener("click", function () {
-                    changeQuantity(item.id, 1);
+                    changeQuantity(item, 1);
                 });
 
                 controls.appendChild(decrease);
@@ -604,7 +599,7 @@
                 remove.textContent = "Remove";
 
                 remove.addEventListener("click", function () {
-                    removeItem(item.id);
+                    removeItem(item);
                 });
 
                 details.appendChild(name);
