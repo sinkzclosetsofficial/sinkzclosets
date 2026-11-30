@@ -866,16 +866,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (sectionId === "discountsSection") loadDiscountCampaigns();
     if (sectionId === "contactPaymentsSection") loadBusinessContactPayments();
 
-    if (
-      sectionId === "ordersSection" ||
-      sectionId === "paymentsSection" ||
-      sectionId === "customersSection"
-    ) {
-      showMessage(
-        "orderMessage",
-        "The corresponding live database module has not yet been connected."
-      );
-    }
+    if (sectionId === "paymentsSection" || sectionId === "customersSection") showMessage("orderMessage", "This module is not connected yet.");
   }
 
   document.querySelectorAll("[data-section]").forEach(button => {
@@ -2896,12 +2887,6 @@ document.addEventListener("DOMContentLoaded", () => {
       );
     });
   }
-
-  disableUnconnectedForm(
-    "adminOrderForm",
-    "orderMessage",
-    "Order management"
-  );
 
   disableUnconnectedForm(
     "adminPaymentForm",
