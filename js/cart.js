@@ -377,12 +377,13 @@
         // 8. CHANGE QUANTITY
         // -------------------------------------------------
 
-        function changeQuantity(productId, change) {
+        function changeQuantity(productId, change, colour) {
 
             const cart = store.getCart();
 
             const item = cart.find(function (entry) {
-                return String(entry.id) === String(productId);
+                return String(entry.id) === String(productId) &&
+                    String(entry.colour || "") === String(colour || "");
             });
 
             if (!item) return;
@@ -391,7 +392,7 @@
                 Number(item.quantity) + change;
 
             if (newQuantity <= 0) {
-                removeItem(productId);
+                removeItem(productId, colour);
                 return;
             }
 
@@ -435,12 +436,13 @@
         // 9. REMOVE PRODUCT
         // -------------------------------------------------
 
-        function removeItem(productId) {
+        function removeItem(productId, colour) {
 
             const cart = store.getCart();
 
             const updatedCart = cart.filter(function (item) {
-                return String(item.id) !== String(productId);
+                return !(String(item.id) === String(productId) &&
+                    String(item.colour || "") === String(colour || ""));
             });
 
             store.saveCart(updatedCart);
@@ -513,6 +515,12 @@
 
                 const details = document.createElement("div");
 
+                const thumb = document.createElement("img");
+                thumb.className = "cart-variant-thumb";
+                thumb.src = item.image || "";
+                thumb.alt = item.colour ? item.name + " — " + item.colour : item.name;
+                thumb.hidden = !item.image;
+
                 const name = document.createElement("strong");
 
                 name.textContent = item.name || "Product";
@@ -520,6 +528,13 @@
                 const priceText = document.createElement("p");
 
                 priceText.className = "muted";
+
+                if (item.colour) {
+                    const colourText = document.createElement("small");
+                    colourText.className = "cart-selected-colour";
+                    colourText.textContent = "Colour: " + item.colour;
+                    details.appendChild(colourText);
+                }
 
                 const linePrice = document.createElement("div");
 
@@ -585,7 +600,7 @@
                 );
 
                 decrease.addEventListener("click", function () {
-                    changeQuantity(item.id, -1);
+                    changeQuantity(item.id, -1, item.colour || "");
                 });
 
                 const quantityText = document.createElement("span");
@@ -602,7 +617,7 @@
                 );
 
                 increase.addEventListener("click", function () {
-                    changeQuantity(item.id, 1);
+                    changeQuantity(item.id, 1, item.colour || "");
                 });
 
                 controls.appendChild(decrease);
@@ -618,9 +633,10 @@
                 remove.textContent = "Remove";
 
                 remove.addEventListener("click", function () {
-                    removeItem(item.id);
+                    removeItem(item.id, item.colour || "");
                 });
 
+                details.insertBefore(thumb, details.firstChild);
                 details.appendChild(name);
                 details.appendChild(priceText);
 
