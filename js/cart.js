@@ -160,7 +160,22 @@
                 return problems;
             }
 
+            const totalsByProduct = new Map();
+
             cart.forEach(function (item) {
+
+                const product = findProduct(item.id);
+                const confirmedStock = getConfirmedStock(product);
+                if (confirmedStock !== null) {
+                    const current = totalsByProduct.get(String(item.id)) || {
+                        quantity: 0,
+                        stock: confirmedStock,
+                        name: item.name || "A product"
+                    };
+                    current.quantity += Number(item.quantity) || 0;
+                    current.stock = confirmedStock;
+                    totalsByProduct.set(String(item.id), current);
+                }
 
                 if (!isValidPrice(item)) {
                     problems.push(
@@ -175,6 +190,15 @@
                     problems.push(
                         (item.name || "A product") +
                         ": " + stockProblem
+                    );
+                }
+            });
+
+            totalsByProduct.forEach(function (entry) {
+                if (entry.quantity > entry.stock) {
+                    problems.push(
+                        entry.name + ": Combined quantities across colours exceed available stock (" +
+                        entry.stock + ")."
                     );
                 }
             });
