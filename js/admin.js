@@ -2646,6 +2646,233 @@ document.addEventListener("DOMContentLoaded", () => {
   $("refreshContactPayments")?.addEventListener("click", loadBusinessContactPayments);
 
   /* =======================================================
+     HOMEPAGE VISUAL CONTENT MANAGEMENT
+     ======================================================= */
+
+  let homepageSections = [];
+
+  const homepageSectionForm = $("homepageSectionForm");
+  const homepageCardForm = $("homepageCardForm");
+  const homepageCardsList = $("homepageCardsList");
+
+  function selectedHomepageSection() {
+    return homepageSections.find(item => item.section_key === $("homepageSectionKey")?.value);
+  }
+
+  function clearHomepageCardForm() {
+    homepageCardForm?.reset();
+    setValue("homepageCardId", "");
+    setValue("homepageCardOrder", "10");
+    setValue("homepageCardActive", "true");
+    setText("homepageCardFormHeading", "Add homepage image/card");
+    setText("saveHomepageCard", "Save image/card");
+    showMessage("homepageCardMessage", "");
+  }
+
+  function populateHomepageSectionForm() {
+    const section = selectedHomepageSection();
+    if (!section) return;
+    setValue("homepageSectionActive", String(section.is_active !== false));
+    setValue("homepageEyebrow", section.eyebrow || "");
+    setValue("homepageTitle", section.title || "");
+    setValue("homepageDescription", section.description || "");
+    renderHomepageCards();
+  }
+
+  function renderHomepageCards() {
+    if (!homepageCardsList) return;
+    const section = selectedHomepageSection();
+    if (!section) {
+      homepageCardsList.innerHTML = '<p class="empty-message">No section data found.</p>';
+      return;
+    }
+    const cards = [...(Array.isArray(section.cards) ? section.cards : [])]
+      .sort((a, b) => Number(a.sort_order || 0) - Number(b.sort_order || 0));
+    if (!cards.length) {
+      homepageCardsList.innerHTML = '<p class="empty-message">No cards saved in this section.</p>';
+      return;
+    }
+    homepageCardsList.innerHTML = cards.map(card => `
+      <article class="admin-list-item" style="align-items:flex-start">
+        ${card.image_url ? `<img src="${escapeHTML(card.image_url)}" alt="" style="width:92px;height:105px;object-fit:cover;border-radius:7px">` : '<div style="width:92px;height:105px;background:#222;border-radius:7px"></div>'}
+        <div class="admin-list-item-info">
+          <h3>${escapeHTML(card.label || "Untitled card")}</h3>
+          <p>Links to: ${escapeHTML(card.category || "Not set")} · Order: ${Number(card.sort_order || 0)}</p>
+          <p>Status: ${card.active === false ? "Hidden" : "Visible"}</p>
+          <div class="product-item-actions">
+            <button type="button" data-home-card-edit="${escapeHTML(card.id)}">Edit</button>
+            <button type="button" data-home-card-toggle="${escapeHTML(card.id)}">${card.active === false ? "Show" : "Hide"}</button>
+            <button type="button" data-home-card-delete="${escapeHTML(card.id)}">Delete</button>
+          </div>
+        </div>
+      </article>`).join("");
+
+    homepageCardsList.querySelectorAll("[data-home-card-edit]").forEach(button => {
+      button.addEventListener("click", () => {
+        const card = cards.find(item => String(item.id) === button.dataset.homeCardEdit);
+        if (!card) return;
+        setValue("homepageCardId", card.id);
+        setValue("homepageCardLabel", card.label || "");
+        setValue("homepageCardCategory", card.category || "");
+        setValue("homepageCardImage", card.image_url || "");
+        setValue("homepageCardOrder", card.sort_order ?? 10);
+        setValue("homepageCardActive", String(card.active !== false));
+        setText("homepageCardFormHeading", "Edit homepage image/card");
+        setText("saveHomepageCard", "Update image/card");
+        showMessage("homepageCardMessage", "Editing selected homepage card.");
+        homepageCardForm?.scrollIntoView({behavior:"smooth",block:"start"});
+      });
+    });
+
+    homepageCardsList.querySelectorAll("[data-home-card-toggle]").forEach(button => {
+      button.addEventListener("click", async () => {
+        const next = cards.map(card => String(card.id) === button.dataset.homeCardToggle
+          ? {...card, active:card.active === false} : card);
+        await saveHomepageCards(section, next, "Homepage card visibility updated.");
+      });
+    });
+
+    homepageCardsList.querySelectorAll("[data-home-card-delete]").forEach(button => {
+      button.addEventListener("click", async () => {
+        const card = cards.find(item => String(item.id) === button.dataset.homeCardDelete);
+        if (!card || !confirm(`Delete "${card.label}" from this homepage section?`)) return;
+        const next = cards.filter(item => String(item.id) !== String(card.id));
+        await saveHomepageCards(section, next, "Homepage card deleted.");
+        const storagePath = homepageStoragePath(card.image_url);
+        if (storagePath) {
+          const {error: storageError} = await db.storage.from(STORAGE_BUCKET).remove([storagePath]);
+          if (storageError) console.warn("Deleted homepage card but could not remove its image file:", storageError);
+        }
+      });
+    });
+  }
+
+  function homepageStoragePath(url) {
+    if (!url) return "";
+    try {
+      const parsed = new URL(url);
+      const marker = "/storage/v1/object/public/" + STORAGE_BUCKET + "/";
+      const index = parsed.pathname.indexOf(marker);
+      return index >= 0 ? decodeURIComponent(parsed.pathname.slice(index + marker.length)) : "";
+    } catch { return ""; }
+  }
+
+  async function saveHomepageCards(section, cards, successMessage) {
+    const {error} = await db.from("homepage_sections").update({
+      cards,
+      updated_at:new Date().toISOString(),
+      updated_by:currentUser?.id || null
+    }).eq("section_key", section.section_key);
+    if (error) {
+      showMessage("homepageCardMessage", error.message, "error");
+      return false;
+    }
+    section.cards = cards;
+    renderHomepageCards();
+    showMessage("homepageCardMessage", successMessage, "success");
+    return true;
+  }
+
+  async function loadHomepageSections() {
+    if (homepageCardsList) homepageCardsList.innerHTML = '<p class="empty-message">Loading homepage content...</p>';
+    const {data,error} = await db.from("homepage_sections")
+      .select("section_key,eyebrow,title,description,cards,is_active")
+      .order("section_key", {ascending:true});
+    if (error) {
+      console.error("Homepage section loading failed:", error);
+      if (homepageCardsList) homepageCardsList.textContent = "Homepage content could not be loaded: " + error.message;
+      return;
+    }
+    homepageSections = data || [];
+    populateHomepageSectionForm();
+  }
+
+  $("homepageSectionKey")?.addEventListener("change", populateHomepageSectionForm);
+  $("refreshHomepageSections")?.addEventListener("click", loadHomepageSections);
+
+  homepageSectionForm?.addEventListener("submit", async event => {
+    event.preventDefault();
+    const section = selectedHomepageSection();
+    if (!section) return;
+    const payload = {
+      eyebrow:$("homepageEyebrow").value.trim(),
+      title:$("homepageTitle").value.trim(),
+      description:$("homepageDescription").value.trim(),
+      is_active:$("homepageSectionActive").value === "true",
+      updated_at:new Date().toISOString(),
+      updated_by:currentUser?.id || null
+    };
+    if (!payload.title) {
+      showMessage("homepageSectionMessage", "Enter a section heading.", "error");
+      return;
+    }
+    const {error} = await db.from("homepage_sections").update(payload).eq("section_key",section.section_key);
+    if (error) {
+      showMessage("homepageSectionMessage", error.message, "error");
+      return;
+    }
+    Object.assign(section,payload);
+    showMessage("homepageSectionMessage", "Homepage section settings saved.", "success");
+  });
+
+  $("clearHomepageCard")?.addEventListener("click", clearHomepageCardForm);
+
+  homepageCardForm?.addEventListener("submit", async event => {
+    event.preventDefault();
+    const section = selectedHomepageSection();
+    if (!section) return;
+    const id = $("homepageCardId").value || makeId();
+    const label = $("homepageCardLabel").value.trim();
+    const category = $("homepageCardCategory").value.trim();
+    const file = $("homepageCardFile").files?.[0];
+    let imageURL = $("homepageCardImage").value.trim();
+    if (!label || !category) {
+      showMessage("homepageCardMessage", "Enter a card label and shop category.", "error");
+      return;
+    }
+    if (file) {
+      const contentType = getSupportedImageType(file);
+      const extension = getImageExtension(file,contentType);
+      if (!contentType || !extension || file.size > MAX_IMAGE_SIZE || !file.size) {
+        showMessage("homepageCardMessage", "Choose a valid JPG, PNG or WEBP image up to 10 MB.", "error");
+        return;
+      }
+      showMessage("homepageCardMessage", "Uploading homepage image...");
+      const path = `homepage/${section.section_key}/${makeId()}.${extension}`;
+      const {error:uploadError} = await db.storage.from(STORAGE_BUCKET).upload(path,file,{contentType,upsert:false});
+      if (uploadError) {
+        showMessage("homepageCardMessage", uploadError.message, "error");
+        return;
+      }
+      imageURL = db.storage.from(STORAGE_BUCKET).getPublicUrl(path).data.publicUrl;
+    }
+    if (!imageURL || !/^https?:\/\//i.test(imageURL)) {
+      showMessage("homepageCardMessage", "Provide a valid image URL or upload an image.", "error");
+      return;
+    }
+    const oldCard = (section.cards || []).find(card => String(card.id) === String(id));
+    const card = {
+      id,label,category,image_url:imageURL,
+      active:$("homepageCardActive").value === "true",
+      sort_order:Math.max(0,Number($("homepageCardOrder").value || 0))
+    };
+    const cards = [...(section.cards || [])];
+    const index = cards.findIndex(item => String(item.id) === String(id));
+    if (index >= 0) cards[index] = card; else cards.push(card);
+    const saved = await saveHomepageCards(section,cards,index >= 0 ? "Homepage card updated." : "Homepage card added.");
+    if (saved) {
+      if (oldCard?.image_url && oldCard.image_url !== imageURL) {
+        const oldPath = homepageStoragePath(oldCard.image_url);
+        if (oldPath) {
+          const {error:removeError} = await db.storage.from(STORAGE_BUCKET).remove([oldPath]);
+          if (removeError) console.warn("Old homepage image cleanup failed:",removeError);
+        }
+      }
+      clearHomepageCardForm();
+    }
+  });
+
+  /* =======================================================
      26. MODULES NOT YET CONNECTED
      ======================================================= */
 
@@ -2718,7 +2945,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
       await Promise.all([
         loadCategories(),
-        loadProducts()
+        loadProducts(),
+        loadHomepageSections()
       ]);
 
       refreshOverview();
