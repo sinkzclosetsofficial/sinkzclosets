@@ -277,21 +277,14 @@
 
     function getProductVariants(product) {
         if (!product) return [];
-
-        const colours = String(product.colours || "")
-            .split(/[,;\n]+/)
-            .map(function (colour) { return colour.trim(); })
-            .filter(Boolean);
-
+        const colours = String(product.colours || "").split(/[,;\n]+/).map(function (v) { return v.trim(); }).filter(Boolean);
         const images = getProductImages(product);
+        return colours.map(function (colour, index) { return { colour: colour, image: images[index] || "", index: index }; });
+    }
 
-        return colours.map(function (colour, index) {
-            return {
-                colour: colour,
-                image: images[index] || "",
-                index: index
-            };
-        });
+    function getProductSizes(product) {
+        if (!product) return [];
+        return String(product.sizes || "").split(/[,;\n]+/).map(function (v) { return v.trim(); }).filter(Boolean);
     }
 
     function normaliseProduct(product) {
@@ -581,6 +574,7 @@
                     }) || {}).image || item.image
                     : product.image || item.image || ""),
                 colour: item.colour || "",
+                size: item.size || "",
                 category: product.category || item.category || "",
                 currency: currency,
                 price: currentPrice,
@@ -623,6 +617,7 @@
                 name: item.name || "Product",
                 image: item.image || "",
                 colour: item.colour || "",
+                size: item.size || "",
                 category: item.category || "",
                 quantity: validQuantity(item.quantity) || 1,
                 currency: currency
@@ -683,7 +678,7 @@
        7. ADD TO CART
     ===================================================== */
 
-    function addToCart(productId, quantity, selectedColour) {
+    function addToCart(productId, quantity, selectedColour, selectedSize) {
         const product = getRawProducts().find(
             function (item) {
                 return String(item.id) === String(productId);
@@ -728,22 +723,17 @@
         }
 
         const variants = getProductVariants(product);
-        const chosenVariant = selectedColour
-            ? variants.find(function (variant) {
-                return variant.colour.toLowerCase() === String(selectedColour).toLowerCase();
-            })
-            : null;
-
-        if (selectedColour && !chosenVariant) {
-            alert("Please select a valid product colour.");
-            return false;
-        }
-
+        const sizes = getProductSizes(product);
+        const chosenVariant = selectedColour ? variants.find(function (v) { return v.colour.toLowerCase() === String(selectedColour).toLowerCase(); }) : null;
+        if (variants.length && !selectedColour) { alert("Please select a product colour."); return false; }
+        if (selectedColour && !chosenVariant) { alert("Please select a valid product colour."); return false; }
+        if (sizes.length && !selectedSize) { alert("Please select a product size."); return false; }
+        if (selectedSize && !sizes.some(function (v) { return v.toLowerCase() === String(selectedSize).toLowerCase(); })) { alert("Please select a valid product size."); return false; }
         const cart = getCart();
-
         const existing = cart.find(function (item) {
             return String(item.id) === String(productId) &&
-                String(item.colour || "").toLowerCase() === String(selectedColour || "").toLowerCase();
+                String(item.colour || "").toLowerCase() === String(selectedColour || "").toLowerCase() &&
+                String(item.size || "").toLowerCase() === String(selectedSize || "").toLowerCase();
         });
 
         // Stock is tracked at product level, not colour level.
@@ -777,6 +767,7 @@
                     ? chosenVariant.image
                     : (product.image || getProductImages(product)[0] || ""),
                 colour: selectedColour || "",
+                size: selectedSize || "",
                 category: product.category || "",
                 quantity: amount,
                 currency: currency
@@ -1011,7 +1002,8 @@
             if (removeButton) {
                 removeCartItem(
                     removeButton.dataset.drawerRemove,
-                    removeButton.dataset.drawerColour || ""
+                    removeButton.dataset.drawerColour || "",
+                    removeButton.dataset.drawerSize || ""
                 );
                 return;
             }
@@ -1024,7 +1016,8 @@
                 changeDrawerQuantity(
                     quantityButton.dataset.productId,
                     Number(quantityButton.dataset.drawerQuantity),
-                    quantityButton.dataset.drawerColour || ""
+                    quantityButton.dataset.drawerColour || "",
+                    quantityButton.dataset.drawerSize || ""
                 );
             }
         });
@@ -1090,7 +1083,7 @@
 
             const variant = document.createElement("p");
             variant.className = "muted";
-            variant.textContent = item.colour ? "Colour: " + item.colour : "";
+            variant.textContent = [item.colour ? "Colour: " + item.colour : "", item.size ? "Size: " + item.size : ""].filter(Boolean).join(" · ");
 
             const thumb = document.createElement("img");
             thumb.className = "cart-variant-thumb";
@@ -1152,6 +1145,7 @@
             decrease.textContent = "−";
             decrease.dataset.productId = item.id;
             decrease.dataset.drawerColour = item.colour || "";
+            decrease.dataset.drawerSize = item.size || "";
             decrease.dataset.drawerQuantity = "-1";
             decrease.setAttribute(
                 "aria-label",
@@ -1164,6 +1158,7 @@
             increase.textContent = "+";
             increase.dataset.productId = item.id;
             increase.dataset.drawerColour = item.colour || "";
+            increase.dataset.drawerSize = item.size || "";
             increase.dataset.drawerQuantity = "1";
             increase.setAttribute(
                 "aria-label",
@@ -1183,6 +1178,7 @@
             remove.textContent = "Remove";
             remove.dataset.drawerRemove = item.id;
             remove.dataset.drawerColour = item.colour || "";
+            remove.dataset.drawerSize = item.size || "";
 
             actions.appendChild(decrease);
             actions.appendChild(increase);
@@ -1255,12 +1251,13 @@
        12. DRAWER QUANTITY AND REMOVAL
     ===================================================== */
 
-    function changeDrawerQuantity(productId, change, colour) {
+    function changeDrawerQuantity(productId, change, colour, size) {
         const cart = getCart();
 
         const item = cart.find(function (entry) {
             return String(entry.id) === String(productId) &&
-                String(entry.colour || "") === String(colour || "");
+                String(entry.colour || "") === String(colour || "") &&
+                String(entry.size || "") === String(size || "");
         });
 
         if (!item) return;
@@ -1268,7 +1265,7 @@
         const newQuantity = item.quantity + change;
 
         if (newQuantity <= 0) {
-            removeCartItem(productId, colour);
+            removeCartItem(productId, colour, size);
             return;
         }
 
@@ -1294,10 +1291,11 @@
         saveCart(cart);
     }
 
-    function removeCartItem(productId, colour) {
+    function removeCartItem(productId, colour, size) {
         const cart = getCart().filter(function (item) {
             return !(String(item.id) === String(productId) &&
-                String(item.colour || "") === String(colour || ""));
+                String(item.colour || "") === String(colour || "") &&
+                String(item.size || "") === String(size || ""));
         });
 
         return saveCart(cart);
@@ -1574,6 +1572,8 @@
         getProduct: getProduct,
         getProductPrice: getProductPrice,
         getProductVariants: getProductVariants,
+        getProductSizes: getProductSizes,
+        getProductImages: getProductImages,
         saveProducts: saveProducts,
         addProduct: addProduct,
         updateProduct: updateProduct,
