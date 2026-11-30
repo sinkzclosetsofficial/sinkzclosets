@@ -32,8 +32,9 @@
       <p><a href="shop.html">← Back to shop</a></p>
 
       <section id="productDetails" class="product-detail">
-        <div id="productImage" class="detail-image" aria-label="Product image">
-          Product image loading...
+        <div class="product-gallery">
+          <div id="productImage" class="detail-image" aria-label="Product image">Product image loading...</div>
+          <div id="productImageThumbnails" class="product-image-thumbnails" aria-label="More product images"></div>
         </div>
 
         <div class="detail-copy">
@@ -47,6 +48,9 @@
             <div id="productColourOptions" class="product-colour-options"></div>
           </section>
 
+          <section id="productSizeSection" class="product-size-section" hidden>
+            <h2>Available sizes</h2><div id="productSizeOptions" class="product-size-options"></div>
+          </section>
           <label for="productQuantity">Quantity</label>
           <input id="productQuantity" type="number" min="1" step="1" value="1" inputmode="numeric">
 
