@@ -377,60 +377,30 @@
         // 8. CHANGE QUANTITY
         // -------------------------------------------------
 
-        function changeQuantity(productId, change) {
-
-            const cart = store.getCart();
-
-            const item = cart.find(function (entry) {
-                return String(entry.id) === String(productId);
-            });
-
-            if (!item) return;
-
-            const newQuantity =
-                Number(item.quantity) + change;
-
-            if (newQuantity <= 0) {
-                removeItem(productId);
-                return;
-            }
-
-            // Only block increases. Customers can still reduce
-            // quantities or remove items when stock is unknown.
-
-            if (change > 0) {
-
-                const product = findProduct(productId);
-                const stock = getConfirmedStock(product);
-
-                if (stock === null) {
-
-                    alert(
-                        "Stock availability has not been confirmed. " +
-                        "You cannot increase this quantity."
-                    );
-
-                    return;
-                }
-
-                if (newQuantity > stock) {
-
-                    alert(
-                        "Only " + stock +
-                        " item(s) are currently available."
-                    );
-
-                    return;
-                }
-            }
-
-            item.quantity = newQuantity;
-
-            store.saveCart(cart);
-
-            renderCart();
+        function sameCartLine(entry, selected) {
+            return String(entry.id) === String(selected.id) &&
+                String(entry.image || '') === String(selected.image || '') &&
+                String(entry.size || '') === String(selected.size || '') &&
+                String(entry.colour || '') === String(selected.colour || '');
         }
 
+        function changeQuantity(selectedItem, change) {
+            const cart = store.getCart();
+            const item = cart.find(entry => sameCartLine(entry, selectedItem));
+            if (!item) return;
+            const newQuantity = Number(item.quantity) + change;
+            if (newQuantity <= 0) { removeItem(selectedItem); return; }
+            if (change > 0) {
+                const product = findProduct(selectedItem.id);
+                const stock = getConfirmedStock(product);
+                if (stock === null) { alert('Stock availability has not been confirmed. You cannot increase this quantity.'); return; }
+                const otherQuantity = cart.filter(entry => String(entry.id) === String(selectedItem.id) && !sameCartLine(entry, selectedItem)).reduce((sum, entry) => sum + (Number(entry.quantity) || 0), 0);
+                if (otherQuantity + newQuantity > stock) { alert('Only ' + stock + ' item(s) are currently available.'); return; }
+            }
+            item.quantity = newQuantity;
+            store.saveCart(cart);
+            renderCart();
+        }
         // -------------------------------------------------
         // 9. REMOVE PRODUCT
         // -------------------------------------------------
