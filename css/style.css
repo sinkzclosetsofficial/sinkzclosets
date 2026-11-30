@@ -948,11 +948,43 @@ nav b {
     align-items: start;
 }
 
+.product-gallery {
+    min-width: 0;
+}
 .detail-image {
     min-height: 420px;
     background: var(--soft);
     display: grid;
     place-items: center;
+}
+.product-image-thumbnails {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding: 12px 2px 6px;
+}
+.product-image-thumbnails[hidden] {
+    display: none !important;
+}
+.product-image-thumbnail {
+    flex: 0 0 78px;
+    width: 78px;
+    height: 88px;
+    padding: 3px;
+    border: 1px solid var(--line);
+    background: #fff;
+    cursor: pointer;
+}
+.product-image-thumbnail.active,
+.product-image-thumbnail:focus-visible {
+    border: 2px solid var(--royal);
+    outline: none;
+}
+.product-image-thumbnail img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
 
 .detail-image img {
