@@ -206,6 +206,17 @@
         // Use the central store so stock, currency, quantity,
         // repricing and cart validation remain consistent.
 
+        let selectionFeedback = document.getElementById("selectionFeedback");
+        if (!selectionFeedback && addButton && addButton.parentElement) {
+            selectionFeedback = document.createElement("div");
+            selectionFeedback.id = "selectionFeedback";
+            selectionFeedback.className = "content-card";
+            selectionFeedback.setAttribute("role", "status");
+            selectionFeedback.setAttribute("aria-live", "polite");
+            selectionFeedback.hidden = true;
+            addButton.parentElement.appendChild(selectionFeedback);
+        }
+
         if (addButton) {
             addButton.addEventListener("click", function () {
                 const quantity = Number(productQuantity ? productQuantity.value : 1);
@@ -236,7 +247,35 @@
                 const added = window.SinkzStore.addToCart(product.id, quantity, selectedOptions);
 
                 if (added) {
-                    alert(quantity + " × " + product.name + " added to your cart.");
+                    if (selectionFeedback) {
+                        selectionFeedback.hidden = false;
+                        selectionFeedback.replaceChildren();
+
+                        const confirmation = document.createElement("p");
+                        confirmation.textContent =
+                            quantity + " × " + product.name +
+                            " added to your selection.";
+                        selectionFeedback.appendChild(confirmation);
+
+                        const actions = document.createElement("div");
+                        actions.className = "product-actions";
+
+                        const continueButton = document.createElement("a");
+                        continueButton.className = "small-btn";
+                        continueButton.href = "shop.html";
+                        continueButton.textContent = "Continue shopping";
+
+                        const selectionLink = document.createElement("a");
+                        selectionLink.className = "btn";
+                        selectionLink.href = "cart.html";
+                        selectionLink.textContent = "View my selection";
+
+                        actions.appendChild(continueButton);
+                        actions.appendChild(selectionLink);
+                        selectionFeedback.appendChild(actions);
+                    }
+
+                    addButton.textContent = "Added to Selection ✓";
                 }
             });
         }
