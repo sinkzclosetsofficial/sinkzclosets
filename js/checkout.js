@@ -290,6 +290,12 @@
                 const row = document.createElement("div");
                 row.className = "checkout-line";
 
+                const thumb = document.createElement("img");
+                thumb.className = "cart-variant-thumb";
+                thumb.src = item.image || "";
+                thumb.alt = item.colour ? item.name + " — " + item.colour : item.name;
+                thumb.hidden = !item.image;
+
                 const description = document.createElement("span");
                 description.textContent =
                     (item.name || "Product") +
@@ -308,6 +314,7 @@
                     amount.textContent = formatPrice(lineTotal);
                 }
 
+                row.appendChild(thumb);
                 row.appendChild(description);
                 row.appendChild(amount);
                 itemsContainer.appendChild(row);
