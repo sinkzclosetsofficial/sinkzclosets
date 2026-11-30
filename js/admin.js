@@ -2738,23 +2738,30 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!card || !confirm(`Delete "${card.label}" from this homepage section?`)) return;
         const next = cards.filter(item => String(item.id) !== String(card.id));
         await saveHomepageCards(section, next, "Homepage card deleted.");
-        const storagePath = homepageStoragePath(card.image_url);
-        if (storagePath) {
-          const {error: storageError} = await db.storage.from(STORAGE_BUCKET).remove([storagePath]);
-          if (storageError) console.warn("Deleted homepage card but could not remove its image file:", storageError);
-        }
+        await removeHomepageImageIfUnused(card.image_url);
       });
     });
   }
 
   function homepageStoragePath(url) {
-    if (!url) return "";
-    try {
-      const parsed = new URL(url);
-      const marker = "/storage/v1/object/public/" + STORAGE_BUCKET + "/";
-      const index = parsed.pathname.indexOf(marker);
-      return index >= 0 ? decodeURIComponent(parsed.pathname.slice(index + marker.length)) : "";
-    } catch { return ""; }
+    return getProductImageStoragePath(url) || "";
+  }
+
+  async function removeHomepageImageIfUnused(url) {
+    const path = homepageStoragePath(url);
+    if (!path) return;
+    const {data,error} = await db.from("homepage_sections").select("cards");
+    if (error) {
+      console.warn("Homepage image retained because references could not be checked:",error);
+      return;
+    }
+    const stillUsed = (data || []).some(section =>
+      (Array.isArray(section.cards) ? section.cards : [])
+        .some(card => card.image_url === url)
+    );
+    if (stillUsed) return;
+    const {error:removeError} = await db.storage.from(STORAGE_BUCKET).remove([path]);
+    if (removeError) console.warn("Unused homepage image cleanup failed:",removeError);
   }
 
   async function saveHomepageCards(section, cards, successMessage) {
@@ -2862,11 +2869,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const saved = await saveHomepageCards(section,cards,index >= 0 ? "Homepage card updated." : "Homepage card added.");
     if (saved) {
       if (oldCard?.image_url && oldCard.image_url !== imageURL) {
-        const oldPath = homepageStoragePath(oldCard.image_url);
-        if (oldPath) {
-          const {error:removeError} = await db.storage.from(STORAGE_BUCKET).remove([oldPath]);
-          if (removeError) console.warn("Old homepage image cleanup failed:",removeError);
-        }
+        await removeHomepageImageIfUnused(oldCard.image_url);
       }
       clearHomepageCardForm();
     }
