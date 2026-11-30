@@ -91,8 +91,6 @@
                 galleryImages.push(url.trim());
             }
         });
-        let activeImageURL = galleryImages[0] || "";
-
         function showProductImage(url, index) {
             if (!productImage) return;
             productImage.replaceChildren();
@@ -109,7 +107,6 @@
                 productImage.textContent = "Product image unavailable";
             };
             productImage.appendChild(image);
-            activeImageURL = url;
             if (imageThumbnails) {
                 imageThumbnails.querySelectorAll("button").forEach(function (button) {
                     const active = button.dataset.imageUrl === url;
@@ -141,7 +138,7 @@
             imageThumbnails.hidden = galleryImages.length < 2;
         }
 
-        showProductImage(activeImageURL, 0);
+        showProductImage(galleryImages[0] || "", 0);
 
         document.title = (product.name || "Product") + " | Sinkzclosets";
 
