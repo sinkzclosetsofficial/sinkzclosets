@@ -78,15 +78,95 @@
         }
         if (productDescription) productDescription.textContent = product.description || "";
 
-        const productImageURL =
+        const variants = window.SinkzStore.getProductVariants(product);
+        let selectedColour = "";
+        let productImageURL =
             product.image ||
-            (
-                Array.isArray(product.images) &&
-                product.images.find(function (url) {
-                    return typeof url === "string" && url.trim();
-                })
-            ) ||
+            (Array.isArray(product.images) && product.images[0]) ||
             "";
+
+        const colourPicker = document.getElementById("productColourOptions");
+        const colourSection = document.getElementById("productColourSection");
+
+        function showProductImage(url, colour) {
+            if (!productImage) return;
+            productImage.replaceChildren();
+
+            if (!url) {
+                productImage.textContent = "Product image coming soon";
+                return;
+            }
+
+            const image = document.createElement("img");
+            image.src = url;
+            image.alt = product.name + (colour ? " — " + colour : "");
+            image.loading = "eager";
+            image.onerror = function () {
+                image.remove();
+                productImage.textContent = "Product image unavailable";
+            };
+            productImage.appendChild(image);
+        }
+
+        showProductImage(productImageURL, "");
+
+        if (variants.length && colourPicker && colourSection) {
+            colourSection.hidden = false;
+            colourPicker.replaceChildren();
+
+            const hint = document.createElement("p");
+            hint.className = "muted";
+            hint.textContent = "Select one colour. The product image will update to match.";
+            colourPicker.appendChild(hint);
+
+            variants.forEach(function (variant, index) {
+                const label = document.createElement("label");
+                label.className = "product-colour-option";
+
+                const checkbox = document.createElement("input");
+                checkbox.type = "checkbox";
+                checkbox.name = "productColour";
+                checkbox.value = variant.colour;
+                checkbox.checked = index === 0;
+                checkbox.disabled = !variant.image;
+
+                const preview = document.createElement("img");
+                preview.src = variant.image || productImageURL;
+                preview.alt = "";
+                preview.loading = "lazy";
+
+                const text = document.createElement("span");
+                text.textContent = variant.colour + (variant.image ? "" : " (image unavailable)");
+
+                label.appendChild(checkbox);
+                label.appendChild(preview);
+                label.appendChild(text);
+                colourPicker.appendChild(label);
+
+                if (index === 0 && variant.image) {
+                    selectedColour = variant.colour;
+                    productImageURL = variant.image;
+                    showProductImage(productImageURL, selectedColour);
+                }
+
+                checkbox.addEventListener("change", function () {
+                    if (!checkbox.checked) {
+                        checkbox.checked = true;
+                        return;
+                    }
+
+                    colourPicker.querySelectorAll('input[name="productColour"]').forEach(function (other) {
+                        if (other !== checkbox) other.checked = false;
+                    });
+
+                    selectedColour = variant.colour;
+                    productImageURL = variant.image;
+                    showProductImage(productImageURL, selectedColour);
+                });
+            });
+        } else if (colourSection) {
+            colourSection.hidden = true;
+        }
 
         if (productImage) {
             productImage.replaceChildren();
@@ -126,10 +206,23 @@
                     return;
                 }
 
-                const added = window.SinkzStore.addToCart(product.id, quantity);
+                if (variants.length && !selectedColour) {
+                    alert("Please select a colour before adding this product to your cart.");
+                    return;
+                }
+
+                const added = window.SinkzStore.addToCart(
+                    product.id,
+                    quantity,
+                    selectedColour
+                );
 
                 if (added) {
-                    alert(quantity + " × " + product.name + " added to your cart.");
+                    alert(
+                        quantity + " × " + product.name +
+                        (selectedColour ? " (" + selectedColour + ")" : "") +
+                        " added to your cart."
+                    );
                 }
             });
         }
