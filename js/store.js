@@ -1368,6 +1368,19 @@
             product.availabilityStatus ||
             "Availability unconfirmed";
 
+        const variants = getProductVariants(product);
+        const variantPreviews = document.createElement("div");
+        variantPreviews.className = "product-card-colour-previews";
+        variants.forEach(function (variant) {
+            if (!variant.image) return;
+            const preview = document.createElement("img");
+            preview.src = variant.image;
+            preview.alt = variant.colour;
+            preview.title = variant.colour;
+            preview.loading = "lazy";
+            variantPreviews.appendChild(preview);
+        });
+
         const actions = document.createElement("div");
 
         actions.className = "product-actions";
@@ -1387,7 +1400,7 @@
 
         add.textContent = product.priceUnavailable
             ? "Price unavailable"
-            : "Add to Cart";
+            : (variants.length ? "Choose Colour" : "Add to Cart");
 
         add.disabled = Boolean(product.priceUnavailable);
 
@@ -1400,6 +1413,10 @@
         }
 
         add.addEventListener("click", function () {
+            if (variants.length) {
+                window.location.href = view.href;
+                return;
+            }
             addToCart(product.id, 1);
         });
 
@@ -1413,6 +1430,7 @@
         details.appendChild(actions);
 
         card.appendChild(image);
+        if (variants.length) card.appendChild(variantPreviews);
         card.appendChild(details);
 
         return card;
