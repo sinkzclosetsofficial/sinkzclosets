@@ -14,6 +14,9 @@
 
     document.addEventListener("DOMContentLoaded", function () {
         const store = window.SinkzStore;
+        const SUPABASE_URL = "https://mpzkiatdejirrjidkdqi.supabase.co";
+        const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_9Lpund59NwZAcpZyiCdxPg_D8fohkXR";
+        const db = window.supabase && window.supabase.createClient ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY) : null;
 
         const form = document.getElementById("checkoutForm");
         const itemsContainer = document.getElementById("checkoutItems");
@@ -664,7 +667,7 @@
             });
         }
 
-        function createWhatsAppMessage(customer, cart, total) {
+        function createWhatsAppMessage(customer, cart, total, orderNumber) {
             let message = "SINKZCLOSETS — ORDER ENQUIRY\n\n";
 
             message += "Customer: " + customer.name + "\n";
@@ -672,6 +675,7 @@
             message += "Email: " + (customer.email || "Not supplied") + "\n";
             message += "Delivery address: " + customer.address + "\n\n";
 
+            message += "Order reference: " + orderNumber + "\n";
             message += "ORDER DETAILS\n";
 
             cart.forEach(function (item) {
@@ -682,7 +686,8 @@
                     (item.size ? " | Size: " + item.size : "") +
                     (item.colour ? " | Colour: " + item.colour : "") +
                     " | Quantity: " + item.quantity +
-                    " | " + formatPrice(lineTotal) + "\n";
+                    " | " + formatPrice(lineTotal) + "\n" +
+                    (item.image ? "  Product photo: " + item.image + "\n" : "  Product photo: unavailable\n");
             });
 
             message += "\nCurrency: " + currentCurrency + "\n";
@@ -792,19 +797,58 @@
             }
 
             const finalTotal = Math.max(0, latestTotal - (appliedDiscount ? appliedDiscount.amount : 0));
-            const message = createWhatsAppMessage(
-                customer,
-                latestCart,
-                latestTotal
-            );
-
-            const whatsappURL =
-                "https://wa.me/" +
-                BUSINESS.whatsapp +
-                "?text=" +
-                encodeURIComponent(message);
-
-            window.open(whatsappURL, "_blank", "noopener,noreferrer");
+            if (!db) {
+                window.alert("The secure order service is unavailable. Your cart has not been submitted. Please try again shortly.");
+                return;
+            }
+            const orderItems = latestCart.map(function (item) {
+                const quantity = Number(item.quantity);
+                const unitPrice = Number(item.price);
+                return {
+                    product_id: String(item.id),
+                    product_name: String(item.name || "Product"),
+                    image_url: String(item.image || ""),
+                    size: String(item.size || ""),
+                    colour: String(item.colour || ""),
+                    quantity: quantity,
+                    unit_price: unitPrice,
+                    line_total: unitPrice * quantity
+                };
+            });
+            const whatsappTab = window.open("about:blank", "_blank");
+            submitButton.disabled = true;
+            submitButton.textContent = "Saving your order...";
+            try {
+                const result = await db.from("orders").insert({
+                    customer_name: customer.name,
+                    customer_phone: customer.phone,
+                    customer_email: customer.email || null,
+                    delivery_address: customer.address,
+                    customer_notes: customer.notes || null,
+                    payment_method: customer.payment,
+                    payment_reference: customer.reference || null,
+                    currency: currentCurrency,
+                    subtotal: latestTotal,
+                    discount_code: appliedDiscount ? appliedDiscount.code : null,
+                    discount_name: appliedDiscount ? appliedDiscount.name : null,
+                    discount_amount: appliedDiscount ? appliedDiscount.amount : 0,
+                    total: finalTotal,
+                    items: orderItems
+                }).select("id,order_number").single();
+                if (result.error) throw result.error;
+                const message = createWhatsAppMessage(customer, latestCart, latestTotal, result.data.order_number);
+                const whatsappURL = "https://wa.me/" + BUSINESS.whatsapp + "?text=" + encodeURIComponent(message);
+                store.clearCart();
+                if (whatsappTab) whatsappTab.location.href = whatsappURL;
+                else window.location.href = whatsappURL;
+            } catch (error) {
+                if (whatsappTab) whatsappTab.close();
+                console.error("Order submission failed:", error);
+                window.alert("We could not save your order, so WhatsApp was not opened. Your cart is still available. Please try again. " + (error.message || ""));
+            } finally {
+                submitButton.disabled = false;
+                submitButton.textContent = "Continue to WhatsApp";
+            }
         });
 
         renderOrder();
