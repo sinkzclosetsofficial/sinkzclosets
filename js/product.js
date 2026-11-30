@@ -79,7 +79,8 @@
         if (productDescription) productDescription.textContent = product.description || "";
 
         const variants = window.SinkzStore.getProductVariants(product);
-        let selectedColour = "";
+        const firstImageVariant = variants.find(function (variant) { return Boolean(variant.image); });
+        let selectedColour = firstImageVariant ? firstImageVariant.colour : "";
         let productImageURL =
             product.image ||
             (Array.isArray(product.images) && product.images[0]) ||
@@ -127,7 +128,7 @@
                 checkbox.type = "checkbox";
                 checkbox.name = "productColour";
                 checkbox.value = variant.colour;
-                checkbox.checked = index === 0;
+                checkbox.checked = variant.colour === selectedColour;
                 checkbox.disabled = !variant.image;
 
                 const preview = document.createElement("img");
@@ -143,8 +144,7 @@
                 label.appendChild(text);
                 colourPicker.appendChild(label);
 
-                if (index === 0 && variant.image) {
-                    selectedColour = variant.colour;
+                if (variant.colour === selectedColour && variant.image) {
                     productImageURL = variant.image;
                     showProductImage(productImageURL, selectedColour);
                 }
@@ -166,26 +166,6 @@
             });
         } else if (colourSection) {
             colourSection.hidden = true;
-        }
-
-        if (productImage) {
-            productImage.replaceChildren();
-
-            if (productImageURL) {
-                const image = document.createElement("img");
-                image.src = productImageURL;
-                image.alt = product.name || "Product image";
-                image.loading = "eager";
-
-                image.onerror = function () {
-                    image.remove();
-                    productImage.textContent = "Product image unavailable";
-                };
-
-                productImage.appendChild(image);
-            } else {
-                productImage.textContent = "Product image coming soon";
-            }
         }
 
         document.title = (product.name || "Product") + " | Sinkzclosets";
