@@ -29,6 +29,15 @@
       if (result.error) { host.textContent = "Could not load orders: " + result.error.message; return; }
       orders = result.data || [];
       render();
+      const set = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
+      set("statOrders", orders.length.toLocaleString());
+      set("statPendingOrders", orders.filter(order => order.order_status === "pending").length.toLocaleString());
+      const paid = orders.filter(order => order.payment_status === "paid");
+      const currencies = [...new Set(paid.map(order => order.currency))];
+      const paidTotal = paid.reduce((sum, order) => sum + Number(order.total || 0), 0);
+      set("statSales", currencies.length > 1 ? "Multiple currencies" : money(paidTotal, currencies[0] || "ZMW"));
+      const activity = document.getElementById("overviewRecentActivity");
+      if (activity) activity.innerHTML = orders.length ? orders.slice(0,5).map(order => "<p><strong>" + safe(order.order_number) + "</strong> · " + safe(order.customer_name) + " · " + money(order.total,order.currency) + " · " + safe(order.order_status) + "</p>").join("") : "<p class=\"empty-message\">No customer orders have been submitted yet.</p>";
     }
     function render() {
       const host = $("adminOrdersList");
@@ -85,7 +94,7 @@
       if (button.dataset.goSection === "ordersSection") button.addEventListener("click",load);
     });
     db.auth.onAuthStateChange(function(event) {
-      if (event === "SIGNED_IN") load();
+      if (event === "SIGNED_IN" || event === "INITIAL_SESSION") load();
     });
   });
 })();
