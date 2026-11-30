@@ -322,6 +322,7 @@
                 description.textContent =
                     (item.name || "Product") +
                     (item.colour ? " — Colour: " + item.colour : "") +
+                    (item.size ? " — Size: " + item.size : "") +
                     " × " + (Number(item.quantity) || 0);
 
                 const amount = document.createElement("strong");
@@ -706,6 +707,7 @@
                 message +=
                     "- " + item.name +
                     (item.colour ? " | Colour: " + item.colour : "") +
+                    (item.size ? " | Size: " + item.size : "") +
                     " | Quantity: " + item.quantity +
                     " | " + formatPrice(lineTotal) + "\n";
             });
