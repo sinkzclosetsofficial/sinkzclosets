@@ -485,7 +485,13 @@
 
             } else {
 
-                addButton.textContent = "Add to cart";
+                const requiresOptions = Boolean(
+                    String(product.sizes || "").trim() ||
+                    String(product.colours || "").trim()
+                );
+                addButton.textContent = requiresOptions
+                    ? "Choose options"
+                    : "Add to Selection";
             }
 
             addButton.addEventListener("click", function () {
@@ -520,12 +526,30 @@
                     return;
                 }
 
+                const requiresOptions = Boolean(
+                    String(product.sizes || "").trim() ||
+                    String(product.colours || "").trim()
+                );
+
+                if (requiresOptions) {
+                    window.location.href =
+                        "product.html?id=" +
+                        encodeURIComponent(product.id) +
+                        "&return=shop";
+                    return;
+                }
+
                 try {
-
-                    store.addToCart(product.id);
-
-                    refreshCartDisplay();
-
+                    const added = store.addToCart(product.id);
+                    if (added) {
+                        addButton.textContent = "Added ✓";
+                        refreshCartDisplay();
+                        window.setTimeout(function () {
+                            if (addButton.isConnected) {
+                                addButton.textContent = "Add to Selection";
+                            }
+                        }, 1800);
+                    }
                 } catch (error) {
 
                     console.error(
