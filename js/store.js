@@ -528,7 +528,7 @@
             return Object.assign({}, item, {
                 id: product.id,
                 name: product.name || item.name || "Product",
-                image: product.image || item.image || "",
+                image: item.image || product.image || "",
                 category: product.category || item.category || "",
                 currency: currency,
                 price: currentPrice,
@@ -695,20 +695,19 @@
         const cart = getCart();
 
         const existing = cart.find(function (item) {
-            return String(item.id) === String(productId);
+            return String(item.id) === String(productId) &&
+                String(item.size || "") === selectedSize &&
+                String(item.colour || "") === selectedColour &&
+                String(item.image || "") === String(selectedImage || product.image || "");
         });
 
-        if (existing && (
-            String(existing.size || "") !== selectedSize ||
-            String(existing.colour || "") !== selectedColour
-        )) {
-            alert("This product is already in your cart with a different size or colour. Remove it first if you want to change your selection.");
-            return false;
-        }
-
-        const existingQuantity = existing
-            ? Number(existing.quantity)
-            : 0;
+        const existingQuantity = cart
+            .filter(function (item) {
+                return String(item.id) === String(productId);
+            })
+            .reduce(function (sum, item) {
+                return sum + (Number(item.quantity) || 0);
+            }, 0);
 
         if (
             confirmed &&
@@ -770,6 +769,7 @@
         let unavailableCount = 0;
         let unverifiedStockCount = 0;
         let insufficientStockCount = 0;
+        const productQuantities = new Map();
 
         cart.forEach(function (item) {
             const quantity = Number(item.quantity) || 0;
@@ -787,15 +787,17 @@
                 total += Number(item.price) * quantity;
             }
 
-            if (!item.stockConfirmed) {
-                unverifiedStockCount++;
+            const key = String(item.id);
+            const group = productQuantities.get(key) || { quantity: 0, stock: item.stock, confirmed: true };
+            group.quantity += quantity;
+            group.confirmed = group.confirmed && Boolean(item.stockConfirmed);
+            if (item.stock !== null && item.stock !== undefined) group.stock = item.stock;
+            productQuantities.set(key, group);
+        });
 
-            } else if (
-                item.stock === null ||
-                item.stock < quantity
-            ) {
-                insufficientStockCount++;
-            }
+        productQuantities.forEach(function (group) {
+            if (!group.confirmed) unverifiedStockCount++;
+            else if (group.stock === null || group.stock < group.quantity) insufficientStockCount++;
         });
 
         const hasUnavailablePrices = unavailableCount > 0;
@@ -957,7 +959,7 @@
 
             if (removeButton) {
                 removeCartItem(
-                    removeButton.dataset.drawerRemove
+                    Number(removeButton.dataset.drawerRemove)
                 );
                 return;
             }
@@ -968,7 +970,7 @@
 
             if (quantityButton) {
                 changeDrawerQuantity(
-                    quantityButton.dataset.productId,
+                    Number(quantityButton.dataset.drawerIndex),
                     Number(
                         quantityButton.dataset.drawerQuantity
                     )
@@ -1022,7 +1024,7 @@
         let subtotal = 0;
         let unavailablePrices = false;
 
-        cart.forEach(function (item) {
+        cart.forEach(function (item, cartIndex) {
             const row = document.createElement("div");
 
             row.className = "cart-drawer-item";
@@ -1100,7 +1102,7 @@
 
             decrease.type = "button";
             decrease.textContent = "−";
-            decrease.dataset.productId = item.id;
+            decrease.dataset.drawerIndex = String(cartIndex);
             decrease.dataset.drawerQuantity = "-1";
             decrease.setAttribute(
                 "aria-label",
@@ -1111,7 +1113,7 @@
 
             increase.type = "button";
             increase.textContent = "+";
-            increase.dataset.productId = item.id;
+            increase.dataset.drawerIndex = String(cartIndex);
             increase.dataset.drawerQuantity = "1";
             increase.setAttribute(
                 "aria-label",
@@ -1129,7 +1131,7 @@
 
             remove.type = "button";
             remove.textContent = "Remove";
-            remove.dataset.drawerRemove = item.id;
+            remove.dataset.drawerRemove = String(cartIndex);
 
             actions.appendChild(decrease);
             actions.appendChild(increase);
@@ -1202,43 +1204,25 @@
        12. DRAWER QUANTITY AND REMOVAL
     ===================================================== */
 
-    function changeDrawerQuantity(productId, change) {
+    function changeDrawerQuantity(index, change) {
         const cart = getCart();
-
-        const item = cart.find(function (entry) {
-            return String(entry.id) === String(productId);
-        });
-
+        const item = cart[Number(index)];
         if (!item) return;
-
-        const newQuantity = item.quantity + change;
-
-        if (newQuantity <= 0) {
-            removeCartItem(productId);
-            return;
+        const newQuantity = Number(item.quantity) + change;
+        if (newQuantity <= 0) { removeCartItem(index); return; }
+        if (change > 0 && item.stockConfirmed) {
+            const otherQuantity = cart.filter((entry, entryIndex) => entryIndex !== Number(index) && String(entry.id) === String(item.id)).reduce((sum, entry) => sum + (Number(entry.quantity) || 0), 0);
+            if (otherQuantity + newQuantity > item.stock) { alert("Only " + item.stock + " unit(s) are currently available."); return; }
         }
-
-        if (
-            item.stockConfirmed &&
-            newQuantity > item.stock
-        ) {
-            alert(
-                "Only " + item.stock +
-                " unit(s) are currently available."
-            );
-            return;
-        }
-
         item.quantity = newQuantity;
-
         saveCart(cart);
     }
 
-    function removeCartItem(productId) {
-        const cart = getCart().filter(function (item) {
-            return String(item.id) !== String(productId);
-        });
-
+    function removeCartItem(index) {
+        const cart = getCart();
+        const position = Number(index);
+        if (!Number.isInteger(position) || position < 0 || position >= cart.length) return false;
+        cart.splice(position,1);
         return saveCart(cart);
     }
 
