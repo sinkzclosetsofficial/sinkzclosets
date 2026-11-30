@@ -21,6 +21,9 @@
         const addButton = document.getElementById("addProductToCart");
         const productNotFound = document.getElementById("productNotFound");
         const productDetails = document.getElementById("productDetails");
+        const imageThumbnails = document.getElementById("productImageThumbnails");
+        const sizePicker = document.getElementById("productSizeOptions");
+        const sizeSection = document.getElementById("productSizeSection");
 
         // -------------------------------------------------
         // 2. GET PRODUCT ID FROM URL
@@ -79,94 +82,62 @@
         if (productDescription) productDescription.textContent = product.description || "";
 
         const variants = window.SinkzStore.getProductVariants(product);
+        const sizes = window.SinkzStore.getProductSizes(product);
+        const galleryImages = window.SinkzStore.getProductImages(product);
         const firstImageVariant = variants.find(function (variant) { return Boolean(variant.image); });
         let selectedColour = firstImageVariant ? firstImageVariant.colour : "";
-        let productImageURL =
-            product.image ||
-            (Array.isArray(product.images) && product.images[0]) ||
-            "";
-
+        let selectedSize = "";
+        let productImageURL = product.image || galleryImages[0] || "";
         const colourPicker = document.getElementById("productColourOptions");
         const colourSection = document.getElementById("productColourSection");
 
         function showProductImage(url, colour) {
             if (!productImage) return;
             productImage.replaceChildren();
-
-            if (!url) {
-                productImage.textContent = "Product image coming soon";
-                return;
-            }
-
+            if (!url) { productImage.textContent = "Product image coming soon"; return; }
             const image = document.createElement("img");
-            image.src = url;
-            image.alt = product.name + (colour ? " — " + colour : "");
+            image.src = url; image.alt = product.name + (colour ? " — " + colour : "");
             image.loading = "eager";
-            image.onerror = function () {
-                image.remove();
-                productImage.textContent = "Product image unavailable";
-            };
-            productImage.appendChild(image);
-        }
-
-        showProductImage(productImageURL, "");
-
-        if (variants.length && colourPicker && colourSection) {
-            colourSection.hidden = false;
-            colourPicker.replaceChildren();
-
-            const hint = document.createElement("p");
-            hint.className = "muted";
-            hint.textContent = "Select one colour. The product image will update to match.";
-            colourPicker.appendChild(hint);
-
-            variants.forEach(function (variant, index) {
-                const label = document.createElement("label");
-                label.className = "product-colour-option";
-
-                const checkbox = document.createElement("input");
-                checkbox.type = "checkbox";
-                checkbox.name = "productColour";
-                checkbox.value = variant.colour;
-                checkbox.checked = variant.colour === selectedColour;
-                checkbox.disabled = !variant.image;
-
-                const preview = document.createElement("img");
-                preview.src = variant.image || productImageURL;
-                preview.alt = "";
-                preview.loading = "lazy";
-
-                const text = document.createElement("span");
-                text.textContent = variant.colour + (variant.image ? "" : " (image unavailable)");
-
-                label.appendChild(checkbox);
-                label.appendChild(preview);
-                label.appendChild(text);
-                colourPicker.appendChild(label);
-
-                if (variant.colour === selectedColour && variant.image) {
-                    productImageURL = variant.image;
-                    showProductImage(productImageURL, selectedColour);
-                }
-
-                checkbox.addEventListener("change", function () {
-                    if (!checkbox.checked) {
-                        checkbox.checked = true;
-                        return;
-                    }
-
-                    colourPicker.querySelectorAll('input[name="productColour"]').forEach(function (other) {
-                        if (other !== checkbox) other.checked = false;
-                    });
-
-                    selectedColour = variant.colour;
-                    productImageURL = variant.image;
-                    showProductImage(productImageURL, selectedColour);
-                });
+            image.onerror = function () { image.remove(); productImage.textContent = "Product image unavailable"; };
+            productImage.appendChild(image); productImageURL = url;
+            if (imageThumbnails) imageThumbnails.querySelectorAll("button").forEach(function (button) {
+                button.classList.toggle("active", button.dataset.imageUrl === url);
             });
-        } else if (colourSection) {
-            colourSection.hidden = true;
         }
+        if (imageThumbnails) {
+            imageThumbnails.replaceChildren();
+            galleryImages.forEach(function (url, index) {
+                const button = document.createElement("button");
+                button.type = "button"; button.className = "product-image-thumbnail"; button.dataset.imageUrl = url;
+                button.setAttribute("aria-label", "View product image " + (index + 1));
+                const thumb = document.createElement("img"); thumb.src = url; thumb.alt = product.name + " image " + (index + 1); thumb.loading = "lazy";
+                button.appendChild(thumb); button.addEventListener("click", function () { showProductImage(url, selectedColour); });
+                imageThumbnails.appendChild(button);
+            });
+        }
+        showProductImage(productImageURL, "");
+        if (variants.length && colourPicker && colourSection) {
+            colourSection.hidden = false; colourPicker.replaceChildren();
+            variants.forEach(function (variant) {
+                const label = document.createElement("label"); label.className = "product-colour-option";
+                const radio = document.createElement("input"); radio.type = "radio"; radio.name = "productColour"; radio.value = variant.colour;
+                radio.checked = variant.colour === selectedColour; radio.disabled = !variant.image;
+                const preview = document.createElement("img"); preview.src = variant.image || productImageURL; preview.alt = ""; preview.loading = "lazy";
+                const text = document.createElement("span"); text.textContent = variant.colour + (variant.image ? "" : " (image unavailable)");
+                label.appendChild(radio); label.appendChild(preview); label.appendChild(text); colourPicker.appendChild(label);
+                radio.addEventListener("change", function () { if (radio.checked) { selectedColour = variant.colour; if (variant.image) showProductImage(variant.image, selectedColour); } });
+            });
+        } else if (colourSection) colourSection.hidden = true;
+        if (sizes.length && sizePicker && sizeSection) {
+            sizeSection.hidden = false; sizePicker.replaceChildren();
+            sizes.forEach(function (size) {
+                const label = document.createElement("label"); label.className = "product-size-option";
+                const radio = document.createElement("input"); radio.type = "radio"; radio.name = "productSize"; radio.value = size;
+                const text = document.createElement("span"); text.textContent = size;
+                label.appendChild(radio); label.appendChild(text); sizePicker.appendChild(label);
+                radio.addEventListener("change", function () { if (radio.checked) selectedSize = size; });
+            });
+        } else if (sizeSection) sizeSection.hidden = true;
 
         document.title = (product.name || "Product") + " | Sinkzclosets";
 
@@ -191,16 +162,17 @@
                     return;
                 }
 
-                const added = window.SinkzStore.addToCart(
-                    product.id,
-                    quantity,
-                    selectedColour
-                );
+                if (sizes.length && !selectedSize) {
+                    alert("Please select a size before adding this product to your cart.");
+                    return;
+                }
+                const added = window.SinkzStore.addToCart(product.id, quantity, selectedColour, selectedSize);
 
                 if (added) {
                     alert(
                         quantity + " × " + product.name +
                         (selectedColour ? " (" + selectedColour + ")" : "") +
+                        (selectedSize ? " — Size " + selectedSize : "") +
                         " added to your cart."
                     );
                 }
