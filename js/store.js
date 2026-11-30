@@ -997,7 +997,8 @@
 
             if (removeButton) {
                 removeCartItem(
-                    removeButton.dataset.drawerRemove
+                    removeButton.dataset.drawerRemove,
+                    removeButton.dataset.drawerColour || ""
                 );
                 return;
             }
@@ -1009,9 +1010,8 @@
             if (quantityButton) {
                 changeDrawerQuantity(
                     quantityButton.dataset.productId,
-                    Number(
-                        quantityButton.dataset.drawerQuantity
-                    )
+                    Number(quantityButton.dataset.drawerQuantity),
+                    quantityButton.dataset.drawerColour || ""
                 );
             }
         });
@@ -1066,12 +1066,24 @@
             const row = document.createElement("div");
 
             row.className = "cart-drawer-item";
+            row.dataset.productId = item.id;
+            row.dataset.colour = item.colour || "";
 
             const details = document.createElement("div");
 
             const name = document.createElement("strong");
 
             name.textContent = item.name;
+
+            const variant = document.createElement("p");
+            variant.className = "muted";
+            variant.textContent = item.colour ? "Colour: " + item.colour : "";
+
+            const thumb = document.createElement("img");
+            thumb.className = "cart-variant-thumb";
+            thumb.src = item.image || "";
+            thumb.alt = item.colour ? item.name + " — " + item.colour : item.name;
+            thumb.hidden = !item.image;
 
             const quantity = document.createElement("p");
 
@@ -1109,7 +1121,9 @@
             availability.textContent =
                 item.availabilityStatus;
 
+            details.appendChild(thumb);
             details.appendChild(name);
+            if (item.colour) details.appendChild(variant);
             details.appendChild(quantity);
             details.appendChild(amount);
             details.appendChild(availability);
@@ -1124,6 +1138,7 @@
             decrease.type = "button";
             decrease.textContent = "−";
             decrease.dataset.productId = item.id;
+            decrease.dataset.drawerColour = item.colour || "";
             decrease.dataset.drawerQuantity = "-1";
             decrease.setAttribute(
                 "aria-label",
@@ -1135,6 +1150,7 @@
             increase.type = "button";
             increase.textContent = "+";
             increase.dataset.productId = item.id;
+            increase.dataset.drawerColour = item.colour || "";
             increase.dataset.drawerQuantity = "1";
             increase.setAttribute(
                 "aria-label",
@@ -1153,6 +1169,7 @@
             remove.type = "button";
             remove.textContent = "Remove";
             remove.dataset.drawerRemove = item.id;
+            remove.dataset.drawerColour = item.colour || "";
 
             actions.appendChild(decrease);
             actions.appendChild(increase);
@@ -1225,11 +1242,12 @@
        12. DRAWER QUANTITY AND REMOVAL
     ===================================================== */
 
-    function changeDrawerQuantity(productId, change) {
+    function changeDrawerQuantity(productId, change, colour) {
         const cart = getCart();
 
         const item = cart.find(function (entry) {
-            return String(entry.id) === String(productId);
+            return String(entry.id) === String(productId) &&
+                String(entry.colour || "") === String(colour || "");
         });
 
         if (!item) return;
@@ -1237,7 +1255,7 @@
         const newQuantity = item.quantity + change;
 
         if (newQuantity <= 0) {
-            removeCartItem(productId);
+            removeCartItem(productId, colour);
             return;
         }
 
@@ -1257,9 +1275,10 @@
         saveCart(cart);
     }
 
-    function removeCartItem(productId) {
+    function removeCartItem(productId, colour) {
         const cart = getCart().filter(function (item) {
-            return String(item.id) !== String(productId);
+            return !(String(item.id) === String(productId) &&
+                String(item.colour || "") === String(colour || ""));
         });
 
         return saveCart(cart);
