@@ -513,6 +513,15 @@
 
                 const details = document.createElement("div");
 
+                if (item.image) {
+                    const photo = document.createElement("img");
+                    photo.className = "cart-selected-image";
+                    photo.src = item.image;
+                    photo.alt = (item.name || "Product") + " — selected photo";
+                    photo.loading = "lazy";
+                    row.appendChild(photo);
+                }
+
                 const name = document.createElement("strong");
 
                 name.textContent = item.name || "Product";
