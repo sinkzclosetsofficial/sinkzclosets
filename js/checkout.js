@@ -801,6 +801,7 @@
                 window.alert("The secure order service is unavailable. Your cart has not been submitted. Please try again shortly.");
                 return;
             }
+            const orderNumber = "SC-" + Date.now().toString(36).toUpperCase() + "-" + Math.random().toString(36).slice(2, 7).toUpperCase();
             const orderItems = latestCart.map(function (item) {
                 const quantity = Number(item.quantity);
                 const unitPrice = Number(item.price);
@@ -820,6 +821,7 @@
             submitButton.textContent = "Saving your order...";
             try {
                 const result = await db.from("orders").insert({
+                    order_number: orderNumber,
                     customer_name: customer.name,
                     customer_phone: customer.phone,
                     customer_email: customer.email || null,
@@ -834,9 +836,9 @@
                     discount_amount: appliedDiscount ? appliedDiscount.amount : 0,
                     total: finalTotal,
                     items: orderItems
-                }).select("id,order_number").single();
+                });
                 if (result.error) throw result.error;
-                const message = createWhatsAppMessage(customer, latestCart, latestTotal, result.data.order_number);
+                const message = createWhatsAppMessage(customer, latestCart, latestTotal, orderNumber);
                 const whatsappURL = "https://wa.me/" + BUSINESS.whatsapp + "?text=" + encodeURIComponent(message);
                 store.clearCart();
                 if (whatsappTab) whatsappTab.location.href = whatsappURL;
