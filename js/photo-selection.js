@@ -16,7 +16,7 @@
     photos = [...new Set(photos.filter(url => typeof url === "string" && /^https?:\/\//i.test(url)))];
     if (photos.length < 2) return;
 
-    const parse = value => String(value || "").split(/[\n,]+/).map(v => v.trim()).filter(Boolean);
+    const parse = value => String(value || "").split(/[\n,]+/).map(v => v.trim()).filter(Boolean).flatMap(value => {\n      const match = value.match(/^([A-Za-z]*)(\\d+)\\s*-\\s*([A-Za-z]*)(\\d+)$/);\n      if (!match || (match[3] && match[1].toLowerCase() !== match[3].toLowerCase())) return [value];\n      const start = Number(match[2]), end = Number(match[4]);\n      if (end < start || end - start > 30) return [value];\n      return Array.from({length:end-start+1},(_,index)=>match[1]+(start+index));\n    });
     const sizes = parse(product.sizes);
     const colours = parse(product.colours);
     const panel = document.createElement("section");
