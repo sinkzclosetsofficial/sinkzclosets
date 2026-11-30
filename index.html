@@ -1663,5 +1663,87 @@
         });
     </script>
 
+    <script>
+    (function () {
+      "use strict";
+      document.addEventListener("DOMContentLoaded", async function () {
+        if (!window.supabase || !window.supabase.createClient) return;
+        const client = window.supabase.createClient(
+          "https://mpzkiatdejirrjidkdqi.supabase.co",
+          "sb_publishable_9Lpund59NwZAcpZyiCdxPg_D8fohkXR"
+        );
+        const {data,error} = await client.from("homepage_sections")
+          .select("section_key,eyebrow,title,description,cards,is_active");
+        if (error || !Array.isArray(data)) {
+          console.warn("Homepage visual content could not be refreshed from the content manager:", error);
+          return;
+        }
+        const safeURL = value => {
+          try { const url = new URL(String(value || "")); return ["https:","http:"].includes(url.protocol) ? url.href : ""; }
+          catch { return ""; }
+        };
+        const makeLink = category => "shop.html?category=" + encodeURIComponent(category || "");
+        data.forEach(section => {
+          const cards = (Array.isArray(section.cards) ? section.cards : [])
+            .filter(card => card.active !== false)
+            .sort((a,b) => Number(a.sort_order || 0) - Number(b.sort_order || 0));
+          if (section.section_key === "shop_by_category") {
+            const host = document.getElementById("categories");
+            const grid = host?.querySelector(".category-grid");
+            const heading = host?.querySelector(".sinkz-section-intro");
+            if (!host || !grid || !heading) return;
+            host.hidden = section.is_active === false;
+            heading.querySelector(".eyebrow").textContent = section.eyebrow || "";
+            heading.querySelector("h2").textContent = section.title || "";
+            heading.querySelector("p:last-child").textContent = section.description || "";
+            grid.replaceChildren();
+            cards.forEach((card,i) => {
+              const link = document.createElement("a");
+              link.className = "category-card";
+              link.href = makeLink(card.category);
+              link.style.backgroundImage = safeURL(card.image_url)
+                ? "linear-gradient(0deg,rgba(0,0,0,.64),rgba(0,0,0,.08)),url(" + JSON.stringify(safeURL(card.image_url)) + ")"
+                : "linear-gradient(135deg,#39332b,#81735f)";
+              link.style.backgroundSize = "cover";
+              link.style.backgroundPosition = "center";
+              const number = document.createElement("span");
+              number.className = "sinkz-category-number";
+              number.textContent = String(i+1).padStart(2,"0");
+              const title = document.createElement("h3");
+              title.textContent = card.label || "Collection";
+              link.append(number,title);
+              grid.appendChild(link);
+            });
+          }
+          if (section.section_key === "explore_by_style") {
+            const host = document.getElementById("explore-by-style");
+            const grid = host?.querySelector(".sinkz-discovery-grid");
+            const heading = host?.querySelector(".sinkz-discovery-heading");
+            if (!host || !grid || !heading) return;
+            host.hidden = section.is_active === false;
+            heading.querySelector("p").textContent = section.eyebrow || "";
+            heading.querySelector("h2").textContent = section.title || "";
+            heading.querySelector("span").textContent = section.description || "";
+            grid.replaceChildren();
+            cards.forEach(card => {
+              const link = document.createElement("a");
+              link.className = "sinkz-discovery-item";
+              link.href = makeLink(card.category);
+              const thumb = document.createElement("div");
+              thumb.className = "sinkz-discovery-thumb";
+              if (safeURL(card.image_url)) thumb.style.backgroundImage =
+                "linear-gradient(0deg,rgba(0,0,0,.12),rgba(0,0,0,0)),url(" + JSON.stringify(safeURL(card.image_url)) + ")";
+              const label = document.createElement("span");
+              label.className = "sinkz-discovery-label";
+              label.textContent = card.label || "Explore";
+              link.append(thumb,label);
+              grid.appendChild(link);
+            });
+          }
+        });
+      });
+    })();
+    </script>
+
 </body>
 </html>
