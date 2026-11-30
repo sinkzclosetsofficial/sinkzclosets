@@ -956,7 +956,7 @@
 
             if (removeButton) {
                 removeCartItem(
-                    removeButton.dataset.drawerRemove
+                    Number(removeButton.dataset.drawerRemove)
                 );
                 return;
             }
@@ -967,7 +967,7 @@
 
             if (quantityButton) {
                 changeDrawerQuantity(
-                    quantityButton.dataset.productId,
+                    Number(quantityButton.dataset.drawerIndex),
                     Number(
                         quantityButton.dataset.drawerQuantity
                     )
@@ -1021,7 +1021,7 @@
         let subtotal = 0;
         let unavailablePrices = false;
 
-        cart.forEach(function (item) {
+        cart.forEach(function (item, cartIndex) {
             const row = document.createElement("div");
 
             row.className = "cart-drawer-item";
@@ -1099,7 +1099,7 @@
 
             decrease.type = "button";
             decrease.textContent = "−";
-            decrease.dataset.productId = item.id;
+            decrease.dataset.drawerIndex = String(cartIndex);
             decrease.dataset.drawerQuantity = "-1";
             decrease.setAttribute(
                 "aria-label",
@@ -1110,7 +1110,7 @@
 
             increase.type = "button";
             increase.textContent = "+";
-            increase.dataset.productId = item.id;
+            increase.dataset.drawerIndex = String(cartIndex);
             increase.dataset.drawerQuantity = "1";
             increase.setAttribute(
                 "aria-label",
@@ -1128,7 +1128,7 @@
 
             remove.type = "button";
             remove.textContent = "Remove";
-            remove.dataset.drawerRemove = item.id;
+            remove.dataset.drawerRemove = String(cartIndex);
 
             actions.appendChild(decrease);
             actions.appendChild(increase);
@@ -1201,43 +1201,25 @@
        12. DRAWER QUANTITY AND REMOVAL
     ===================================================== */
 
-    function changeDrawerQuantity(productId, change) {
+    function changeDrawerQuantity(index, change) {
         const cart = getCart();
-
-        const item = cart.find(function (entry) {
-            return String(entry.id) === String(productId);
-        });
-
+        const item = cart[Number(index)];
         if (!item) return;
-
-        const newQuantity = item.quantity + change;
-
-        if (newQuantity <= 0) {
-            removeCartItem(productId);
-            return;
+        const newQuantity = Number(item.quantity) + change;
+        if (newQuantity <= 0) { removeCartItem(index); return; }
+        if (change > 0 && item.stockConfirmed) {
+            const otherQuantity = cart.filter((entry, entryIndex) => entryIndex !== Number(index) && String(entry.id) === String(item.id)).reduce((sum, entry) => sum + (Number(entry.quantity) || 0), 0);
+            if (otherQuantity + newQuantity > item.stock) { alert("Only " + item.stock + " unit(s) are currently available."); return; }
         }
-
-        if (
-            item.stockConfirmed &&
-            newQuantity > item.stock
-        ) {
-            alert(
-                "Only " + item.stock +
-                " unit(s) are currently available."
-            );
-            return;
-        }
-
         item.quantity = newQuantity;
-
         saveCart(cart);
     }
 
-    function removeCartItem(productId) {
-        const cart = getCart().filter(function (item) {
-            return String(item.id) !== String(productId);
-        });
-
+    function removeCartItem(index) {
+        const cart = getCart();
+        const position = Number(index);
+        if (!Number.isInteger(position) || position < 0 || position >= cart.length) return false;
+        cart.splice(position,1);
         return saveCart(cart);
     }
 
