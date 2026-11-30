@@ -197,7 +197,7 @@
             totalsByProduct.forEach(function (entry) {
                 if (entry.quantity > entry.stock) {
                     problems.push(
-                        entry.name + ": Combined quantities across colours exceed available stock (" +
+                        entry.name + ": Combined quantities across selected variants exceed available stock (" +
                         entry.stock + ")."
                     );
                 }
