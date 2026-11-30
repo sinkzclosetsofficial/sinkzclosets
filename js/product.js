@@ -13,6 +13,7 @@
         // -------------------------------------------------
 
         const productImage = document.getElementById("productImage");
+        const imageThumbnails = document.getElementById("productImageThumbnails");
         const productName = document.getElementById("productName");
         const productCategory = document.getElementById("productCategory");
         const productPrice = document.getElementById("productPrice");
@@ -83,35 +84,64 @@
         }
         if (productDescription) productDescription.textContent = product.description || "";
 
-        const productImageURL =
-            product.image ||
-            (
-                Array.isArray(product.images) &&
-                product.images.find(function (url) {
-                    return typeof url === "string" && url.trim();
-                })
-            ) ||
-            "";
+        const galleryImages = [];
+        const sourceImages = Array.isArray(product.images) ? product.images : [];
+        [product.image].concat(sourceImages).forEach(function (url) {
+            if (typeof url === "string" && url.trim() && !galleryImages.includes(url.trim())) {
+                galleryImages.push(url.trim());
+            }
+        });
+        let activeImageURL = galleryImages[0] || "";
 
-        if (productImage) {
+        function showProductImage(url, index) {
+            if (!productImage) return;
             productImage.replaceChildren();
-
-            if (productImageURL) {
-                const image = document.createElement("img");
-                image.src = productImageURL;
-                image.alt = product.name || "Product image";
-                image.loading = "eager";
-
-                image.onerror = function () {
-                    image.remove();
-                    productImage.textContent = "Product image unavailable";
-                };
-
-                productImage.appendChild(image);
-            } else {
+            if (!url) {
                 productImage.textContent = "Product image coming soon";
+                return;
+            }
+            const image = document.createElement("img");
+            image.src = url;
+            image.alt = (product.name || "Product") + " — image " + (index + 1);
+            image.loading = index === 0 ? "eager" : "lazy";
+            image.onerror = function () {
+                image.remove();
+                productImage.textContent = "Product image unavailable";
+            };
+            productImage.appendChild(image);
+            activeImageURL = url;
+            if (imageThumbnails) {
+                imageThumbnails.querySelectorAll("button").forEach(function (button) {
+                    const active = button.dataset.imageUrl === url;
+                    button.classList.toggle("active", active);
+                    button.setAttribute("aria-pressed", String(active));
+                });
             }
         }
+
+        if (imageThumbnails) {
+            imageThumbnails.replaceChildren();
+            galleryImages.forEach(function (url, index) {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "product-image-thumbnail";
+                button.dataset.imageUrl = url;
+                button.setAttribute("aria-label", "Preview product image " + (index + 1));
+                button.setAttribute("aria-pressed", "false");
+                const thumbnail = document.createElement("img");
+                thumbnail.src = url;
+                thumbnail.alt = "";
+                thumbnail.loading = "lazy";
+                button.appendChild(thumbnail);
+                button.addEventListener("click", function () {
+                    showProductImage(url, index);
+                });
+                imageThumbnails.appendChild(button);
+            });
+            imageThumbnails.hidden = galleryImages.length < 2;
+        }
+
+        showProductImage(activeImageURL, 0);
 
         document.title = (product.name || "Product") + " | Sinkzclosets";
 
