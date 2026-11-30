@@ -814,6 +814,7 @@
         let unavailableCount = 0;
         let unverifiedStockCount = 0;
         let insufficientStockCount = 0;
+        const stockByProduct = new Map();
 
         cart.forEach(function (item) {
             const quantity = Number(item.quantity) || 0;
@@ -833,11 +834,19 @@
 
             if (!item.stockConfirmed) {
                 unverifiedStockCount++;
+            } else if (item.stock !== null) {
+                const current = stockByProduct.get(String(item.id)) || {
+                    quantity: 0,
+                    stock: item.stock
+                };
+                current.quantity += quantity;
+                current.stock = item.stock;
+                stockByProduct.set(String(item.id), current);
+            }
+        });
 
-            } else if (
-                item.stock === null ||
-                item.stock < quantity
-            ) {
+        stockByProduct.forEach(function (entry) {
+            if (entry.quantity > entry.stock) {
                 insufficientStockCount++;
             }
         });
