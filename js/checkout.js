@@ -293,6 +293,7 @@
                 const description = document.createElement("span");
                 description.textContent =
                     (item.name || "Product") +
+                    (item.colour ? " — Colour: " + item.colour : "") +
                     " × " + (Number(item.quantity) || 0);
 
                 const amount = document.createElement("strong");
@@ -675,6 +676,7 @@
 
                 message +=
                     "- " + item.name +
+                    (item.colour ? " | Colour: " + item.colour : "") +
                     " | Quantity: " + item.quantity +
                     " | " + formatPrice(lineTotal) + "\n";
             });
