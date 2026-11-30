@@ -1263,9 +1263,15 @@
             return;
         }
 
+        const totalProductQuantity = cart.reduce(function (total, entry) {
+            return String(entry.id) === String(productId)
+                ? total + (Number(entry.quantity) || 0)
+                : total;
+        }, 0);
+
         if (
             item.stockConfirmed &&
-            newQuantity > item.stock
+            totalProductQuantity + change > item.stock
         ) {
             alert(
                 "Only " + item.stock +
