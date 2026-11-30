@@ -1964,3 +1964,23 @@ textarea:focus-visible {
         padding: 7px;
     }
 }
+
+
+.product-card-colour-previews {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 12px 0;
+}
+.product-card-colour-previews img {
+    width: 34px;
+    height: 38px;
+    object-fit: cover;
+    border: 1px solid var(--line);
+    background: var(--soft);
+}
+.cart-drawer-item .cart-variant-thumb {
+    width: 58px;
+    height: 64px;
+}
