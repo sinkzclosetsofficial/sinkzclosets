@@ -1984,3 +1984,26 @@ textarea:focus-visible {
     width: 58px;
     height: 64px;
 }
+
+
+.checkout-line {
+    display: grid;
+    grid-template-columns: 58px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+}
+.checkout-line .cart-variant-thumb {
+    width: 54px;
+    height: 60px;
+    margin: 0;
+}
+@media (max-width: 560px) {
+    .checkout-line {
+        grid-template-columns: 46px minmax(0, 1fr) auto;
+        gap: 8px;
+    }
+    .checkout-line .cart-variant-thumb {
+        width: 44px;
+        height: 50px;
+    }
+}
