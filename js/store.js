@@ -528,7 +528,7 @@
             return Object.assign({}, item, {
                 id: product.id,
                 name: product.name || item.name || "Product",
-                image: product.image || item.image || "",
+                image: item.image || product.image || "",
                 category: product.category || item.category || "",
                 currency: currency,
                 price: currentPrice,
@@ -695,20 +695,19 @@
         const cart = getCart();
 
         const existing = cart.find(function (item) {
-            return String(item.id) === String(productId);
+            return String(item.id) === String(productId) &&
+                String(item.size || "") === selectedSize &&
+                String(item.colour || "") === selectedColour &&
+                String(item.image || "") === String(selectedImage || product.image || "");
         });
 
-        if (existing && (
-            String(existing.size || "") !== selectedSize ||
-            String(existing.colour || "") !== selectedColour
-        )) {
-            alert("This product is already in your cart with a different size or colour. Remove it first if you want to change your selection.");
-            return false;
-        }
-
-        const existingQuantity = existing
-            ? Number(existing.quantity)
-            : 0;
+        const existingQuantity = cart
+            .filter(function (item) {
+                return String(item.id) === String(productId);
+            })
+            .reduce(function (sum, item) {
+                return sum + (Number(item.quantity) || 0);
+            }, 0);
 
         if (
             confirmed &&
