@@ -411,6 +411,20 @@
                     "Product image coming soon";
             }
 
+            // Colour image previews. Selection is completed on the product page.
+            const variants = store.getProductVariants(product);
+            const variantPreviews = document.createElement("div");
+            variantPreviews.className = "product-card-colour-previews";
+            variants.forEach(function (variant) {
+                if (!variant.image) return;
+                const preview = document.createElement("img");
+                preview.src = variant.image;
+                preview.alt = variant.colour;
+                preview.title = variant.colour;
+                preview.loading = "lazy";
+                variantPreviews.appendChild(preview);
+            });
+
             // Product information
 
             const info = document.createElement("div");
@@ -485,7 +499,9 @@
 
             } else {
 
-                addButton.textContent = "Add to cart";
+                addButton.textContent = variants.length
+                    ? "Choose colour"
+                    : "Add to cart";
             }
 
             addButton.addEventListener("click", function () {
@@ -520,6 +536,12 @@
                     return;
                 }
 
+                if (variants.length) {
+                    window.location.href =
+                        "product.html?id=" + encodeURIComponent(product.id);
+                    return;
+                }
+
                 try {
 
                     store.addToCart(product.id);
@@ -549,6 +571,7 @@
             info.appendChild(actions);
 
             card.appendChild(imageArea);
+            if (variants.length) card.appendChild(variantPreviews);
             card.appendChild(info);
 
             return card;
