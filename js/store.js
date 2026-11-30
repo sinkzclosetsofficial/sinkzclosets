@@ -769,6 +769,7 @@
         let unavailableCount = 0;
         let unverifiedStockCount = 0;
         let insufficientStockCount = 0;
+        const productQuantities = new Map();
 
         cart.forEach(function (item) {
             const quantity = Number(item.quantity) || 0;
@@ -786,15 +787,17 @@
                 total += Number(item.price) * quantity;
             }
 
-            if (!item.stockConfirmed) {
-                unverifiedStockCount++;
+            const key = String(item.id);
+            const group = productQuantities.get(key) || { quantity: 0, stock: item.stock, confirmed: true };
+            group.quantity += quantity;
+            group.confirmed = group.confirmed && Boolean(item.stockConfirmed);
+            if (item.stock !== null && item.stock !== undefined) group.stock = item.stock;
+            productQuantities.set(key, group);
+        });
 
-            } else if (
-                item.stock === null ||
-                item.stock < quantity
-            ) {
-                insufficientStockCount++;
-            }
+        productQuantities.forEach(function (group) {
+            if (!group.confirmed) unverifiedStockCount++;
+            else if (group.stock === null || group.stock < group.quantity) insufficientStockCount++;
         });
 
         const hasUnavailablePrices = unavailableCount > 0;
