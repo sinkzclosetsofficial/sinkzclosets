@@ -247,6 +247,53 @@
         return getStockQuantity(product) !== null;
     }
 
+    function getProductImages(product) {
+        let images = [];
+
+        if (Array.isArray(product && product.images)) {
+            images = product.images;
+        } else if (typeof (product && product.images) === "string" && product.images.trim()) {
+            try {
+                const parsed = JSON.parse(product.images);
+                images = Array.isArray(parsed) ? parsed : [product.images];
+            } catch (error) {
+                images = [product.images];
+            }
+        }
+
+        images = images.filter(function (url) {
+            return typeof url === "string" && url.trim();
+        }).map(function (url) {
+            return url.trim();
+        });
+
+        const primary = typeof (product && product.image) === "string"
+            ? product.image.trim()
+            : "";
+
+        if (primary && !images.includes(primary)) images.unshift(primary);
+        return images;
+    }
+
+    function getProductVariants(product) {
+        if (!product) return [];
+
+        const colours = String(product.colours || "")
+            .split(/[,;\n]+/)
+            .map(function (colour) { return colour.trim(); })
+            .filter(Boolean);
+
+        const images = getProductImages(product);
+
+        return colours.map(function (colour, index) {
+            return {
+                colour: colour,
+                image: images[index] || "",
+                index: index
+            };
+        });
+    }
+
     function normaliseProduct(product) {
         const copy = Object.assign({}, product);
 
@@ -528,7 +575,12 @@
             return Object.assign({}, item, {
                 id: product.id,
                 name: product.name || item.name || "Product",
-                image: product.image || item.image || "",
+                image: (item.colour
+                    ? (getProductVariants(product).find(function (variant) {
+                        return variant.colour.toLowerCase() === String(item.colour).toLowerCase();
+                    }) || {}).image || item.image
+                    : product.image || item.image || ""),
+                colour: item.colour || "",
                 category: product.category || item.category || "",
                 currency: currency,
                 price: currentPrice,
@@ -570,6 +622,7 @@
                 id: item.id,
                 name: item.name || "Product",
                 image: item.image || "",
+                colour: item.colour || "",
                 category: item.category || "",
                 quantity: validQuantity(item.quantity) || 1,
                 currency: currency
@@ -630,7 +683,7 @@
        7. ADD TO CART
     ===================================================== */
 
-    function addToCart(productId, quantity) {
+    function addToCart(productId, quantity, selectedColour) {
         const product = getRawProducts().find(
             function (item) {
                 return String(item.id) === String(productId);
@@ -674,10 +727,23 @@
             return false;
         }
 
+        const variants = getProductVariants(product);
+        const chosenVariant = selectedColour
+            ? variants.find(function (variant) {
+                return variant.colour.toLowerCase() === String(selectedColour).toLowerCase();
+            })
+            : null;
+
+        if (selectedColour && !chosenVariant) {
+            alert("Please select a valid product colour.");
+            return false;
+        }
+
         const cart = getCart();
 
         const existing = cart.find(function (item) {
-            return String(item.id) === String(productId);
+            return String(item.id) === String(productId) &&
+                String(item.colour || "").toLowerCase() === String(selectedColour || "").toLowerCase();
         });
 
         const existingQuantity = existing
@@ -703,7 +769,10 @@
             cart.push({
                 id: product.id,
                 name: product.name,
-                image: product.image || "",
+                image: chosenVariant && chosenVariant.image
+                    ? chosenVariant.image
+                    : (product.image || getProductImages(product)[0] || ""),
+                colour: selectedColour || "",
                 category: product.category || "",
                 quantity: amount,
                 currency: currency
@@ -1448,6 +1517,7 @@
         getProducts: getProducts,
         getProduct: getProduct,
         getProductPrice: getProductPrice,
+        getProductVariants: getProductVariants,
         saveProducts: saveProducts,
         addProduct: addProduct,
         updateProduct: updateProduct,
