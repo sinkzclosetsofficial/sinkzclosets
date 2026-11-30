@@ -16,8 +16,8 @@
     photos = [...new Set(photos.filter(url => typeof url === "string" && /^https?:\/\//i.test(url)))];
     if (photos.length < 2) return;
 
-    const parse = value => String(value || "").split(/[\\n,]+/).map(v => v.trim()).filter(Boolean).flatMap(value => {
-      const match = value.match(/^([A-Za-z]*)(\\d+)\\s*-\\s*([A-Za-z]*)(\\d+)$/);
+    const parse = value => String(value || "").replaceAll(String.fromCharCode(13), "").split(",").flatMap(part => part.split(String.fromCharCode(10))).map(v => v.trim()).filter(Boolean).flatMap(value => {
+      const match = value.match(new RegExp("^([A-Za-z]*)([0-9]+)-([A-Za-z]*)([0-9]+)$"));
       if (!match || (match[3] && match[1].toLowerCase() !== match[3].toLowerCase())) return [value];
       const start = Number(match[2]), end = Number(match[4]);
       if (end < start || end - start > 30) return [value];
