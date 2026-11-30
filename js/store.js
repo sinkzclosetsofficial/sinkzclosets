@@ -679,6 +679,7 @@
         selectedOptions = selectedOptions || {};
         const selectedSize = String(selectedOptions.size || "").trim();
         const selectedColour = String(selectedOptions.colour || "").trim();
+        const selectedImage = String(selectedOptions.image || "").trim();
         const allowedSizes = String(product.sizes || "").split(/[\n,]+/).map(value => value.trim()).filter(Boolean);
         const allowedColours = String(product.colours || "").split(/[\n,]+/).map(value => value.trim()).filter(Boolean);
 
@@ -723,12 +724,13 @@
 
         if (existing) {
             existing.quantity += amount;
+            if (selectedImage) existing.image = selectedImage;
 
         } else {
             cart.push({
                 id: product.id,
                 name: product.name,
-                image: product.image || "",
+                image: selectedImage || product.image || "",
                 category: product.category || "",
                 size: selectedSize,
                 colour: selectedColour,
@@ -1026,6 +1028,15 @@
             row.className = "cart-drawer-item";
 
             const details = document.createElement("div");
+
+            if (item.image) {
+                const photo = document.createElement("img");
+                photo.className = "cart-selected-image";
+                photo.src = item.image;
+                photo.alt = (item.name || "Product") + " — selected photo";
+                photo.loading = "lazy";
+                row.appendChild(photo);
+            }
 
             const name = document.createElement("strong");
 
