@@ -746,9 +746,13 @@
                 String(item.colour || "").toLowerCase() === String(selectedColour || "").toLowerCase();
         });
 
-        const existingQuantity = existing
-            ? Number(existing.quantity)
-            : 0;
+        // Stock is tracked at product level, not colour level.
+        // Count all colour variants together before allowing another unit.
+        const existingQuantity = cart.reduce(function (total, item) {
+            return String(item.id) === String(productId)
+                ? total + (Number(item.quantity) || 0)
+                : total;
+        }, 0);
 
         if (
             confirmed &&
