@@ -1556,7 +1556,8 @@
 
     window.SinkzStore = {
         // Catalogue
-        getProducts: getProducts,\n        searchProducts: searchProducts,
+        getProducts: getProducts,
+        searchProducts: searchProducts,
         getProduct: getProduct,
         getProductPrice: getProductPrice,
         saveProducts: saveProducts,
