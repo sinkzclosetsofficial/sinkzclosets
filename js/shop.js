@@ -218,28 +218,15 @@
         // =================================================
 
         function filterBySearch(products) {
-
             const searchTerm = searchInput
-                ? searchInput.value.trim().toLowerCase()
+                ? searchInput.value.trim()
                 : "";
 
-            if (!searchTerm) {
-                return products;
-            }
+            if (!searchTerm) return products;
 
-            return products.filter(function (product) {
-
-                const searchableContent = [
-                    product.name,
-                    product.category,
-                    product.description
-                ]
-                .map(safeText)
-                .join(" ")
-                .toLowerCase();
-
-                return searchableContent.includes(searchTerm);
-            });
+            return typeof store.searchProducts === "function"
+                ? store.searchProducts(searchTerm, products)
+                : products;
         }
 
         // =================================================
@@ -605,25 +592,28 @@
 
         function displayProducts() {
 
-            let products = getProducts();
+            const allProducts = getProducts();
+            const searchTerm = searchInput ? searchInput.value.trim() : "";
+            const matchedProducts = filterBySearch(allProducts);
+            const noDirectMatches = Boolean(searchTerm) &&
+                matchedProducts.length === 0;
 
-            products = filterBySearch(products);
+            let products = noDirectMatches
+                ? allProducts
+                : matchedProducts;
 
             products = filterByCategory(products);
-
             products = sortProducts(products);
 
             productContainer.replaceChildren();
 
             if (resultCount) {
-
-                resultCount.textContent =
-                    products.length +
-                    (
-                        products.length === 1
+                resultCount.textContent = noDirectMatches
+                    ? "No close match found — showing the available catalogue (" + products.length + ")"
+                    : products.length +
+                        (products.length === 1
                             ? " product found"
-                            : " products found"
-                    );
+                            : " products found");
             }
 
             if (noProductsMessage) {
