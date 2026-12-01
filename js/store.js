@@ -302,6 +302,77 @@
         return getRawProducts().map(normaliseProduct);
     }
 
+    /*
+     * Broad customer search:
+     * - Splits long sentences into meaningful words.
+     * - Uses OR matching: any meaningful word can match.
+     * - Supports partial words (e.g. "sho" matches "shoes").
+     * - Searches product name, category, description and common attributes.
+     */
+    function searchProducts(query, suppliedProducts) {
+        const products = Array.isArray(suppliedProducts)
+            ? suppliedProducts
+            : getProducts();
+
+        const stopWords = new Set([
+            "a", "an", "and", "are", "as", "at", "be", "by", "do",
+            "for", "from", "have", "i", "in", "is", "it", "looking",
+            "me", "my", "of", "on", "or", "please", "the", "to",
+            "want", "what", "with", "you", "your", "can", "could",
+            "any", "some", "get", "show", "find", "need", "would",
+            "like", "about", "there", "this", "that", "these", "those"
+        ]);
+
+        const terms = String(query || "")
+            .toLocaleLowerCase()
+            .normalize("NFD")
+            .replace(/[\\u0300-\\u036f]/g, "")
+            .split(/[^a-z0-9]+/)
+            .filter(function (word) {
+                return word.length >= 2 && !stopWords.has(word);
+            });
+
+        if (!terms.length) return products;
+
+        return products.filter(function (product) {
+            const searchableValues = [
+                product.name,
+                product.category,
+                product.description,
+                product.brand,
+                product.sku,
+                product.tags,
+                product.colours,
+                product.colors,
+                product.sizes,
+                product.material
+            ];
+
+            const searchableText = searchableValues
+                .map(function (value) {
+                    if (Array.isArray(value)) return value.join(" ");
+                    if (value && typeof value === "object") {
+                        return Object.values(value).join(" ");
+                    }
+                    return value == null ? "" : String(value);
+                })
+                .join(" ")
+                .toLocaleLowerCase()
+                .normalize("NFD")
+                .replace(/[\\u0300-\\u036f]/g, "");
+
+            const productWords = searchableText.split(/[^a-z0-9]+/)
+                .filter(Boolean);
+
+            // OR logic: one matching word is enough.
+            return terms.some(function (term) {
+                return productWords.some(function (word) {
+                    return word.includes(term) || term.includes(word);
+                });
+            });
+        });
+    }
+
     function getProduct(productId) {
         const product = getRawProducts().find(
             function (item) {
@@ -1485,7 +1556,7 @@
 
     window.SinkzStore = {
         // Catalogue
-        getProducts: getProducts,
+        getProducts: getProducts,\n        searchProducts: searchProducts,
         getProduct: getProduct,
         getProductPrice: getProductPrice,
         saveProducts: saveProducts,
