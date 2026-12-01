@@ -1589,35 +1589,22 @@
                 }
 
                 const products = SinkzStore.getProducts();
+                const matches = typeof SinkzStore.searchProducts === "function"
+                    ? SinkzStore.searchProducts(query, products)
+                    : products.filter(function (product) {
+                        return String(product.name || "")
+                            .toLowerCase().includes(query);
+                    });
+                const results = matches.length ? matches : products;
 
-                const matches = products.filter(function (product) {
-
-                    const searchableText = [
-                        product.name,
-                        product.category,
-                        product.description
-                    ].join(" ").toLowerCase();
-
-                    return searchableText.includes(query);
-
-                });
-
-                resultsHeading.textContent =
-                    matches.length +
-                    (matches.length === 1
+                resultsHeading.textContent = matches.length
+                    ? matches.length + (matches.length === 1
                         ? " product found"
-                        : " products found");
+                        : " products found")
+                    : "No close match found — browse the available catalogue (" +
+                        products.length + " products)";
 
-                if (matches.length === 0) {
-
-                    resultsContainer.innerHTML =
-                        "<p>No matching products were found. " +
-                        "Try another search.</p>";
-
-                    return;
-                }
-
-                matches.forEach(function (product) {
+                results.forEach(function (product) {
 
                     const card =
                         SinkzStore.createProductCard(product);
@@ -1643,21 +1630,14 @@
             }
 
             if (searchInput) {
-
-                searchInput.addEventListener(
-                    "input",
-                    function () {
-
-                        if (!searchInput.value.trim()) {
-
-                            resultsSection.classList.remove("visible");
-                            resultsContainer.innerHTML = "";
-
-                        }
-
+                searchInput.addEventListener("input", function () {
+                    if (!searchInput.value.trim()) {
+                        resultsSection.classList.remove("visible");
+                        resultsContainer.innerHTML = "";
+                        return;
                     }
-                );
-
+                    searchProducts();
+                });
             }
 
         });
